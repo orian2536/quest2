@@ -1,74 +1,14 @@
-# The Trip Quest: מתחילים כאן
+# The Trip Quest - הפתרון שלי
 
-ברוכים הבאים. הריפו הזה מכיל הכול מה שצריך כדי לבנות ולהגיש את האתגר. כדי לא ללכת לאיבוד, הנה הדרך בקצרה.
+בניתי מערכת multi-agent אמיתית: סוכן נסיעות (אורקסטרטור - קוד Python דטרמיניסטי, לא קריאת LLM, כי תפקידו תזמור בלבד) שמנהל שלושה סוכני LLM מומחים (מסלול, תקציב, נגישות ואילוצים) בלולאת הצעה/פסילה/תיקון (עד 3 סבבים), עד להחלטת `feasible`/`infeasible` על כל אחד מ-4 התרחישים.
 
-## איפה מתחילים? (5 צעדים)
+**כלי ומודל**: קריאות אמיתיות ל-CLI של Claude Code (`claude -p`, מצב headless) תחת מנוי Claude Code הקיים שלי - מודל Sonnet (`claude-sonnet-5-5`). בלי מפתח API נפרד ובלי עלות נוספת מעבר למנוי.
 
-1. **קוראים את התרחיש.** פותחים את `instructions_and_data/scenarios/s1.json` (ההסבר בתוך `instructions_and_data/scenarios/README.md`) ומבינים מי המטיילים, מה התקציב ומה התאריכים.
-2. **מציצים בעולם הנסיעות.** פותחים את `instructions_and_data/data/` (הסבר בתוך `instructions_and_data/data/README.md`). זה כל מה שמותר לסוכנים שלכם להשתמש בו.
-3. **רואים איך נראה פלט תקין.** פותחים את `instructions_and_data/output-format/example_trip_plan.json`. זו תוכנית מלאה לתרחיש דוגמה (לא אחד מארבעת התרחישים), כדי שתבינו איזה קובץ צריך להחזיר.
-4. **בונים לפי ארבעת השלבים** (מפורט למטה), ושומרים את העבודה בתיקיות `your_solution/stage1` עד `stage4`.
-5. **מריצים את הצוות על ארבעת התרחישים, ובודקים.** התוצרים נכנסים ל-`your_solution/outputs/`, ומריצים `python3 instructions_and_data/selfValidationTool/validate.py` לפני ההגשה.
+**איך מריצים**: מתוך `your_solution/yourProjectCode/src/` מריצים `python stage4_travel_agent.py` (כל 4 התרחישים, שומר ל-`your_solution/outputs/`), ולאימות `python instructions_and_data/selfValidationTool/validate.py` מהשורש. פרטים מלאים ב-`your_solution/yourProjectCode/README.md`.
 
-> לא צריך להבין כל קובץ כדי להתחיל. מספיק לקרוא את `instructions_and_data/scenarios/s1.json`, את `instructions_and_data/output-format/README.md` ולהתחיל לשחק עם סוכן אחד.
+**תוצאות**: s1, s2, s3 - `feasible` (אילת; ב-s1/s2 רק אחרי שאתונה נפסלה בפועל על ידי סוכן הנגישות בגלל דרכון יעל). s4 - `infeasible` אחרי 3 סבבים אמיתיים (אתונה נפסלת על דרכון ומדרגות, לונדון על תקציב), עם 3 חלופות מלאות (`relaxes`: passport / budget / everyone_travels). כל 8 הקבצים ב-`your_solution/outputs/` עברו את `validate.py` הרשמי.
 
-## מה יש בכל תיקייה
-
-כל מה שאנחנו נותנים נמצא ב-`instructions_and_data/`. כל מה שאתם כותבים נמצא ב-`your_solution/`.
-
-| תיקייה | מה זה | מי כותב בה |
-|---|---|---|
-| `instructions_and_data/scenarios/` | ארבעת התרחישים: מי המטיילים, התקציב והתאריכים. זה הקלט של הצוות שלכם | אנחנו (רק קוראים) |
-| `instructions_and_data/data/` | עולם הנסיעות: טיסות, מלונות, פעילויות וחוקים. המקור היחיד לעובדות | אנחנו (רק קוראים) |
-| `instructions_and_data/output-format/` | איך נראה הקובץ שהצוות שלכם מחזיר, ודוגמה אחת מלאה | אנחנו (רק קוראים) |
-| `instructions_and_data/selfValidationTool/validate.py` | בודק עצמי: בודק את התוצרים שלכם לפני ההגשה | אנחנו (מריצים) |
-| `your_solution/stage1-single-agent/` | שלב 1: הסוכן היחיד ויומן הכשלים | אתם |
-| `your_solution/stage2-team-design/` | שלב 2: תכנון הצוות | אתם |
-| `your_solution/stage3-agents/` | שלב 3: הגדרה ובדיקה לכל סוכן | אתם |
-| `your_solution/stage4-travel-agent/` | שלב 4: סוכן הנסיעות | אתם |
-| `your_solution/outputs/` | התוצרים של ההרצות: תוכנית ויומן ריצה לכל תרחיש | אתם (או הצוות שלכם) |
-| `your_solution/yourProjectCode/` | כל תיקיית הפרויקט שכתבתם, בלי מפתחות | אתם |
-
-## ארבעת השלבים: מה מכניסים לאן
-
-| שלב | מה עושים | מה מגישים בתיקייה |
-|---|---|---|
-| 1. סוכן אחד | סוכן יחיד מקבל תרחיש ומחזיר תוכנית. מריצים על שניים מהתרחישים המוצגים בהמשך, "סוף שבוע עמוס" (`s2`) ו"האותיות הקטנות" (`s3`), ורואים איפה הוא נשבר | `prompt.md`, `failure-log.md` (לפחות 3 כשלים עם ציטוט מהפלט) |
-| 2. תכנון צוות | מחליטים כמה סוכנים ומה התפקיד של כל אחד | דיאגרמה ו-`roles.md` |
-| 3. בניית סוכנים | בונים כל סוכן ובודקים אותו לבד | תיקייה לכל סוכן: `agent.md`, `test_input.json`, `test_output.json` |
-| 4. סוכן הנסיעות | הסוכן הראשי שמנהל את הצוות, והרצה על ארבעת התרחישים | `travel-agent.md`, תרשים זרימה, `rules.md`. והתוצרים ב-`your_solution/outputs/` |
-
-בכל תיקייה של שלב יש `README.md` קצר עם הרשימה המדויקת.
-
-## מה מגישים בסוף
-
-את התיקיות `your_solution/stage1` עד `stage4`, `your_solution/outputs/` ו-`your_solution/yourProjectCode/`, ובנוסף README ראשי משלכם (מחליפים בו את הקובץ הזה) עם כמה שורות: מה בניתם, באיזה כלי ואיך מריצים. את הקישור לריפו שולחים בטופס ההגשה.
-
-## הבודק העצמי
-
-```bash
-python3 instructions_and_data/selfValidationTool/validate.py
-```
-
-אחרי שיש קבצים ב-`your_solution/outputs/`, הוא אומר מה עבר ומה נכשל, בעברית ועם הסבר. הוא בודק עובדות (תקציב, דרכונים, מדרגות, שעות פתיחה, מזהים שלא קיימים ועוד), ולא איכות של פרומפטים או נימוקים. הוא גם לא אומר אם תרחיש ניתן לפתרון. את זה הצוות שלכם צריך להבין.
-
-## git בקצרה
-
-```bash
-git clone https://github.com/liraz-place-il/QuestAcademy-Agents.git
-cd QuestAcademy-Agents
-# עובדים, ואז:
-git add .
-git commit -m "מה עשיתי"
-git push
-```
-
-הריפו שלכם חייב להיות ציבורי (Public), ולכן אסור להעלות מפתחות API או פרטים אישיים. קובץ `.env` נשאר מקומי. מעלים רק `.env.example` עם שמות המפתחות, בלי הערכים.
-אפשר לעשות commit גם אחרי תאריך הסגירה. נבדוק את הגרסה האחרונה, ואם היא אחרי הסגירה זה יצוין בפידבק.
-
-## תוכן ה-README שלכם
-
-כשמחליפים את הקובץ הזה, שימו: מה בניתם, באיזה כלי ומודל, ואיך מריצים (3 עד 5 שורות).
+פירוט מלא לכל שלב: [שלב 1](your_solution/stage1-single-agent/) · [שלב 2](your_solution/stage2-team-design/) · [שלב 3](your_solution/stage3-agents/) · [שלב 4](your_solution/stage4-travel-agent/)
 
 ---
 

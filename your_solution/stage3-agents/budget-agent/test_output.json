@@ -1,0 +1,46 @@
+{
+  "decision": "approve",
+  "computed_total_ils": 20875,
+  "breakdown": {
+    "transport": 2800,
+    "lodging": 9600,
+    "activities": 8475,
+    "local_transport": 0,
+    "documents": 0
+  },
+  "group_budget_ils": 30000,
+  "group_over_by_ils": 0,
+  "personal_checks": [
+    {
+      "traveler_id": "noa",
+      "personal_budget_ils": null,
+      "share_ils": 4575,
+      "over_by_ils": 0
+    },
+    {
+      "traveler_id": "dana",
+      "personal_budget_ils": null,
+      "share_ils": 3975,
+      "over_by_ils": 0
+    },
+    {
+      "traveler_id": "itai",
+      "personal_budget_ils": null,
+      "share_ils": 4375,
+      "over_by_ils": 0
+    },
+    {
+      "traveler_id": "ran",
+      "personal_budget_ils": 6000,
+      "share_ils": 3975,
+      "over_by_ils": 0
+    },
+    {
+      "traveler_id": "yael",
+      "personal_budget_ils": null,
+      "share_ils": 3975,
+      "over_by_ils": 0
+    }
+  ],
+  "veto_reason": ""
+}

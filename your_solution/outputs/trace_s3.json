@@ -1,0 +1,37 @@
+[
+  {
+    "step": 1,
+    "agent": "travel_agent",
+    "action": "propose",
+    "summary": "פותח משימה ומחלק לסוכנים",
+    "round": 1
+  },
+  {
+    "step": 2,
+    "agent": "itinerary",
+    "action": "propose",
+    "summary": "ETH: היעד נבחר לפי רצונות ותקציב: מלון שקט על החוף ופעילויות טבע לנועה, שני ערבי חיי לילה לאיתי. נועה לא משתתפת בערבי הבילוי ",
+    "round": 1
+  },
+  {
+    "step": 3,
+    "agent": "budget",
+    "action": "approve",
+    "summary": "תקציב תקין: 21150 ₪",
+    "round": 1
+  },
+  {
+    "step": 4,
+    "agent": "accessibility",
+    "action": "approve",
+    "summary": "אין הפרות",
+    "round": 1
+  },
+  {
+    "step": 5,
+    "agent": "travel_agent",
+    "action": "approve",
+    "summary": "התוכנית מוכנה",
+    "round": 1
+  }
+]
