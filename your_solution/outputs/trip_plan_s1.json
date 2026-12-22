@@ -67,9 +67,21 @@
       "date": "2027-03-07",
       "items": [
         {
+          "activity_id": "A-ETH-01",
+          "start": "10:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
           "activity_id": "A-ETH-06",
-          "start": "12:00",
-          "end": "13:30",
+          "start": "13:30",
+          "end": "15:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -84,17 +96,6 @@
           "end": "19:00",
           "traveler_ids": [
             "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-07",
-          "start": "20:30",
-          "end": "23:30",
-          "traveler_ids": [
             "dana",
             "itai",
             "ran",
@@ -119,58 +120,6 @@
           ]
         },
         {
-          "activity_id": "A-ETH-06",
-          "start": "19:00",
-          "end": "20:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-10",
-          "start": "21:00",
-          "end": "23:30",
-          "traveler_ids": [
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2027-03-09",
-      "items": [
-        {
-          "activity_id": "A-ETH-01",
-          "start": "09:00",
-          "end": "12:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-ETH-06",
-          "start": "13:00",
-          "end": "14:30",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
           "activity_id": "A-ETH-07",
           "start": "20:30",
           "end": "23:30",
@@ -184,7 +133,7 @@
       ]
     },
     {
-      "date": "2027-03-10",
+      "date": "2027-03-09",
       "items": [
         {
           "activity_id": "A-ETH-08",
@@ -211,18 +160,6 @@
           ]
         },
         {
-          "activity_id": "A-ETH-04",
-          "start": "17:00",
-          "end": "19:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
           "activity_id": "A-ETH-10",
           "start": "21:00",
           "end": "23:30",
@@ -236,11 +173,40 @@
       ]
     },
     {
-      "date": "2027-03-11",
+      "date": "2027-03-10",
       "items": [
         {
           "activity_id": "A-ETH-01",
-          "start": "09:00",
+          "start": "10:00",
+          "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-04",
+          "start": "17:00",
+          "end": "19:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-11",
+      "items": [
+        {
+          "activity_id": "A-ETH-08",
+          "start": "10:00",
           "end": "12:00",
           "traveler_ids": [
             "noa",
@@ -252,8 +218,8 @@
         },
         {
           "activity_id": "A-ETH-06",
-          "start": "13:00",
-          "end": "14:30",
+          "start": "12:30",
+          "end": "14:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -267,11 +233,11 @@
   ],
   "documents": [],
   "budget": {
-    "total": 21050,
+    "total": 19650,
     "by_category": {
       "transport": 2800,
       "lodging": 9600,
-      "activities": 8650,
+      "activities": 7250,
       "local_transport": 0,
       "documents": 0
     }

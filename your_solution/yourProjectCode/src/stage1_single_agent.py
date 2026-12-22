@@ -1,7 +1,8 @@
 """
 Stage 1: a single, naive agent that gets a scenario + the whole travel world
-and must return one full trip_plan. We deliberately do NOT improve it - the
-point is to see where it breaks, as evidence for the stage-2 team design.
+and must return one full trip_plan in one shot, with no role split and no
+veto/revise loop. We deliberately do NOT improve it - the point is to see
+where it breaks, as evidence for the stage-2 team design.
 """
 import json
 import os
@@ -10,7 +11,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from llm import call_agent  # noqa: E402
-from world import load_scenario, load_schema, REPO_ROOT  # noqa: E402
+from world import load_scenario, load_schema, load_world, world_as_text, REPO_ROOT  # noqa: E402
 
 PROMPT_MD = os.path.join(REPO_ROOT, "your_solution", "stage1-single-agent", "prompt.md")
 OUT_DIR = os.path.join(REPO_ROOT, "your_solution", "stage1-single-agent", "raw-runs")
@@ -31,11 +32,12 @@ def extract_agent_prompt(prompt_md_path):
     return m.group(1).strip()
 
 
-def run_one(scenario_id, agent_prompt, schema, example):
+def run_one(scenario_id, agent_prompt, schema, example, world):
     scenario = load_scenario(scenario_id)
     user_message = (
         f"## סכמת הפלט הנדרשת (trip_plan.schema.json)\n{json.dumps(schema, ensure_ascii=False)}\n\n"
         f"## דוגמה לפלט בפורמט הנכון (תרחיש אחר, רק לצורת ההחזרה)\n{json.dumps(example, ensure_ascii=False)}\n\n"
+        f"## עולם הנסיעות (כל הנתונים הזמינים - טיסות, מלונות, פעילויות, חוקים)\n{world_as_text(world)}\n\n"
         f"## התרחיש\n{json.dumps(scenario, ensure_ascii=False, indent=2)}\n\n"
         "החזר trip_plan אחד לתרחיש הזה, JSON בלבד."
     )
@@ -63,10 +65,11 @@ def run_one(scenario_id, agent_prompt, schema, example):
 def main():
     agent_prompt = extract_agent_prompt(PROMPT_MD)
     schema = load_schema()
+    world = load_world()
     with open(EXAMPLE_PLAN, encoding="utf-8") as f:
         example = json.load(f)
     for scenario_id in ("s2", "s3"):
-        run_one(scenario_id, agent_prompt, schema, example)
+        run_one(scenario_id, agent_prompt, schema, example, world)
 
 
 if __name__ == "__main__":
