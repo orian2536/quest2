@@ -6,7 +6,9 @@
 
 **איך מריצים**: מתוך `your_solution/yourProjectCode/src/` מריצים `python stage4_travel_agent.py` (כל 4 התרחישים, שומר ל-`your_solution/outputs/`), ולאימות `python instructions_and_data/selfValidationTool/validate.py` מהשורש. פרטים מלאים ב-`your_solution/yourProjectCode/README.md`.
 
-**תוצאות**: s1, s2, s3 - `feasible` (אתונה חסומה בהוכחה דטרמיניסטית - דרכון יעל - עוד לפני כל הצעה; היעד הנבחר בפועל בין ETH ל-LON משתנה בין הרצות, שניהם תקינים). s4 - `infeasible` **בהוכחה**, לא רק כי 3 סבבים נגמרו: `floor.py` מוכיח ששלושת היעדים חסומים בשלוש דרכים בלתי-תלויות (ETH: `abroad_only`; ATH: דרכון יעל; LON: רצפת מחיר 21,305 ₪ מעל תקציב 17,000 ₪ - ראו טבלת ההוכחה ב-`stage4-travel-agent/rules.md`), עם 3 חלופות מלאות ומאומתות, כל אחת "מרפה" אילוץ אחר (`abroad_only`/`passport`/`budget`). כל 8 הקבצים ב-`your_solution/outputs/` עברו את `validate.py` הרשמי.
+**תוצאות**: s1, s2, s3 - `feasible` (אתונה חסומה בהוכחה דטרמיניסטית - דרכון יעל - עוד לפני כל הצעה; היעד הנבחר בפועל בין ETH ל-LON משתנה בין הרצות, שניהם תקינים). s4 - `infeasible` **בהוכחה**, לא רק כי 3 סבבים נגמרו: `floor.py` מוכיח ששלושת היעדים חסומים בשלוש דרכים בלתי-תלויות (ETH: `abroad_only`; ATH: דרכון יעל; LON: רצפת מחיר 21,305 ₪ מעל תקציב 17,000 ₪ - ראו טבלת ההוכחה ב-`stage4-travel-agent/rules.md`), עם 4 חלופות מלאות ומאומתות (אחת לכל אילוץ שאפשר לרפות: `abroad_only`/`passport`/`budget`/`everyone_travels`), ושאלה אחת לנועה שמפרטת את כל החלופות עם המחיר והוויתור של כל אחת. כל 8 הקבצים ב-`your_solution/outputs/` עברו את `validate.py` הרשמי.
+
+**לינה**: `floor.py` מחשב את רצפת המחיר כמינימום על פני **כל** חלוקת הקבוצה לחדרים, כשכל חדר יכול להיות במלון אחר באותו יעד ומגבלת המדרגות חלה רק על מי שישן בו בפועל - הקבוצה לא חייבת לישון כולה באותו מלון (ראו `example_trip_plan.json` הרשמי, שבו הקבוצה מתפצלת לשני מלונות). זה גם מה שמאפשר לסוכן המסלול לתת לנועה לינה שקטה (H-LON-2/H-ATH-2) בלי לפגוע במגבלת 10 המדרגות של דנה.
 
 פירוט מלא לכל שלב: [שלב 1](your_solution/stage1-single-agent/) · [שלב 2](your_solution/stage2-team-design/) · [שלב 3](your_solution/stage3-agents/) · [שלב 4](your_solution/stage4-travel-agent/)
 

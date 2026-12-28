@@ -91,33 +91,79 @@ def _cheapest_transport(world, destination, direction, weekday):
     return min(options, key=lambda t: t["price_pp"])
 
 
-def _room_packing_cost(n, double_price, single_price):
-    """Cheapest way to house n people in rooms of capacity 1 or 2."""
+def _block_partitions(items):
+    """Every way to split `items` into blocks of size 1 or 2 (rooms hold at
+    most 2 people) - e.g. for [a,b,c]: [(a,),(b,),(c,)], [(a,b),(c,)],
+    [(a,c),(b,)], [(a,),(b,c)]. Small groups only (our scenarios have 5
+    travelers, so at most 26 partitions), so plain recursion is fine."""
+    if not items:
+        yield []
+        return
+    first, rest = items[0], items[1:]
+    for sub in _block_partitions(rest):
+        yield [(first,)] + sub
+    for i in range(len(rest)):
+        remaining = rest[:i] + rest[i + 1:]
+        for sub in _block_partitions(remaining):
+            yield [(first, rest[i])] + sub
+
+
+def _cheapest_room_for_block(hotels_in_dest, block):
+    """Cheapest (hotel, per-night price) for a room holding exactly this
+    block of 1-2 travelers, among hotels whose steps fit every traveler in
+    the block who has a max_steps limit - a traveler with no limit imposes
+    no restriction on their roommate's hotel choice. None if no hotel in
+    `destination` fits the strictest limit in the block."""
+    room_type = "single" if len(block) == 1 else "double"
+    limits = [t["max_steps"] for t in block if t["max_steps"] is not None]
+    limit = min(limits) if limits else None
     best = None
-    for doubles in range(0, n // 2 + 1):
-        remaining = n - doubles * 2
-        cost = doubles * double_price + remaining * single_price
-        if best is None or cost < best:
-            best = cost
+    for h in hotels_in_dest:
+        if limit is not None and h["steps"] > limit:
+            continue
+        price = h["room_price_per_night"][room_type]
+        if best is None or price < best[1]:
+            best = (h, price)
     return best
 
 
 def _cheapest_lodging(world, destination, travelers, nights):
-    """Cheapest hotel in `destination` whose steps fit every traveler who
-    has a max_steps limit, with the cheapest room split for the group."""
-    limits = [t["max_steps"] for t in travelers if t["max_steps"] is not None]
-    limit = min(limits) if limits else None
-    candidates = [h for h in world["hotels"] if h["city"] == destination
-                  and (limit is None or h["steps"] <= limit)]
-    if not candidates:
+    """Minimum lodging cost over EVERY way to split `travelers` into rooms
+    of size 1-2, each room independently assigned to whichever hotel in
+    `destination` is cheapest for it. The group does not have to share one
+    hotel: a traveler's max_steps limit applies only to the hotel of the
+    room they actually sleep in, so one traveler with a tight limit does
+    not force the rest of the group into that same (possibly pricier)
+    hotel. This is an exhaustive search, not a heuristic - correct however
+    many travelers have a limit, or none."""
+    hotels_in_dest = [h for h in world["hotels"] if h["city"] == destination]
+    if not hotels_in_dest:
         return None, None
-    best_hotel, best_cost = None, None
-    for h in candidates:
-        cost = _room_packing_cost(len(travelers), h["room_price_per_night"]["double"],
-                                   h["room_price_per_night"]["single"]) * nights
-        if best_cost is None or cost < best_cost:
-            best_hotel, best_cost = h, cost
-    return best_hotel, best_cost
+
+    best_cost, best_plan = None, None
+    for partition in _block_partitions(travelers):
+        per_night, plan = 0, []
+        for block in partition:
+            choice = _cheapest_room_for_block(hotels_in_dest, block)
+            if choice is None:
+                per_night = None
+                break
+            hotel, price = choice
+            per_night += price
+            plan.append({
+                "hotel_id": hotel["id"],
+                "room_type": "single" if len(block) == 1 else "double",
+                "traveler_ids": [t["id"] for t in block],
+                "price_per_night": price,
+            })
+        if per_night is None:
+            continue
+        if best_cost is None or per_night < best_cost:
+            best_cost, best_plan = per_night, plan
+
+    if best_plan is None:
+        return None, None
+    return best_plan, best_cost * nights
 
 
 def price_floor(world, scenario, destination, travelers):
@@ -135,9 +181,9 @@ def price_floor(world, scenario, destination, travelers):
         return None, None, f'אין תחבורה זמינה ל-{destination} בימים הנדרשים ({_dow(start)}/{_dow(end)})'
     transport_cost = (out_t["price_pp"] + ret_t["price_pp"]) * n
 
-    hotel, lodging_cost = _cheapest_lodging(world, destination, travelers, nights)
-    if hotel is None:
-        return None, None, f'אין מלון ב-{destination} שעומד במגבלת המדרגות המחמירה ביותר בקבוצה'
+    lodging_plan, lodging_cost = _cheapest_lodging(world, destination, travelers, nights)
+    if lodging_plan is None:
+        return None, None, f'אין חלוקת חדרים ב-{destination} שעומדת במגבלות המדרגות של הקבוצה'
 
     local_cost = dinfo["local_transport_pp_per_day"] * trip_days * n
     doc_cost = sum(world["rules"]["documents"][d]["fee_pp_ils"] * n for d in dinfo["documents"])
@@ -146,7 +192,7 @@ def price_floor(world, scenario, destination, travelers):
     breakdown = {
         "transport": transport_cost, "lodging": lodging_cost,
         "local_transport": local_cost, "documents": doc_cost,
-        "cheapest_hotel": hotel["id"], "cheapest_outbound": out_t["id"], "cheapest_return": ret_t["id"],
+        "lodging_plan": lodging_plan, "cheapest_outbound": out_t["id"], "cheapest_return": ret_t["id"],
     }
     return total, breakdown, None
 
