@@ -16,9 +16,13 @@ STAGE3_DIR = os.path.join(REPO_ROOT, "your_solution", "stage3-agents")
 
 
 def extract_prompt(agent_name):
+    """Extracts just the '## הוראות לסוכן (הפרומפט)' section - stops at the
+    next top-level heading (e.g. '## מה למדנו', a human-readable retro of
+    past runs) instead of running to end-of-file, so that section is never
+    accidentally sent to the LLM as part of its own system prompt."""
     agent_md_path = os.path.join(STAGE3_DIR, agent_name, "agent.md")
     text = open(agent_md_path, encoding="utf-8").read()
-    m = re.search(r"## הוראות לסוכן \(הפרומפט\)\s*\n(.*)\Z", text, re.S)
+    m = re.search(r"## הוראות לסוכן \(הפרומפט\)\s*\n(.*?)(?:\n## |\Z)", text, re.S)
     if not m:
         raise RuntimeError(f"prompt section not found in {agent_md_path}")
     return m.group(1).strip()

@@ -48,7 +48,7 @@
       ]
     },
     {
-      "hotel_id": "H-LON-3",
+      "hotel_id": "H-LON-1",
       "check_in": "2027-03-07",
       "check_out": "2027-03-11",
       "rooms": [
@@ -74,9 +74,9 @@
       "date": "2027-03-07",
       "items": [
         {
-          "activity_id": "A-LON-01",
-          "start": "13:30",
-          "end": "16:30",
+          "activity_id": "A-LON-04",
+          "start": "13:00",
+          "end": "16:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -87,8 +87,8 @@
         },
         {
           "activity_id": "A-LON-05",
-          "start": "19:00",
-          "end": "20:30",
+          "start": "18:00",
+          "end": "19:30",
           "traveler_ids": [
             "noa",
             "dana",
@@ -103,7 +103,36 @@
       "date": "2027-03-08",
       "items": [
         {
-          "activity_id": "A-LON-10",
+          "activity_id": "A-LON-02",
+          "start": "10:30",
+          "end": "13:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-LON-07",
+          "start": "19:30",
+          "end": "22:30",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-03-09",
+      "items": [
+        {
+          "activity_id": "A-LON-01",
           "start": "10:00",
           "end": "13:00",
           "traveler_ids": [
@@ -128,38 +157,9 @@
         },
         {
           "activity_id": "A-LON-08",
-          "start": "20:30",
-          "end": "23:00",
-          "traveler_ids": [
-            "itai",
-            "ran",
-            "yael"
-          ]
-        }
-      ]
-    },
-    {
-      "date": "2027-03-09",
-      "items": [
-        {
-          "activity_id": "A-LON-02",
-          "start": "10:00",
-          "end": "13:00",
-          "traveler_ids": [
-            "noa",
-            "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-LON-07",
-          "start": "19:30",
+          "start": "20:00",
           "end": "22:30",
           "traveler_ids": [
-            "noa",
-            "dana",
             "itai",
             "ran",
             "yael"
@@ -171,9 +171,9 @@
       "date": "2027-03-10",
       "items": [
         {
-          "activity_id": "A-LON-04",
-          "start": "10:00",
-          "end": "13:00",
+          "activity_id": "A-LON-10",
+          "start": "11:00",
+          "end": "14:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -184,21 +184,11 @@
         },
         {
           "activity_id": "A-LON-05",
-          "start": "13:30",
-          "end": "15:00",
+          "start": "18:30",
+          "end": "20:00",
           "traveler_ids": [
             "noa",
             "dana",
-            "itai",
-            "ran",
-            "yael"
-          ]
-        },
-        {
-          "activity_id": "A-LON-08",
-          "start": "20:30",
-          "end": "23:00",
-          "traveler_ids": [
             "itai",
             "ran",
             "yael"
@@ -208,7 +198,20 @@
     },
     {
       "date": "2027-03-11",
-      "items": []
+      "items": [
+        {
+          "activity_id": "A-LON-04",
+          "start": "09:00",
+          "end": "12:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        }
+      ]
     }
   ],
   "documents": [
@@ -224,16 +227,21 @@
     }
   ],
   "budget": {
-    "total": 28090,
+    "total": 30740,
     "by_category": {
       "transport": 14000,
-      "lodging": 6560,
-      "activities": 5405,
+      "lodging": 9600,
+      "activities": 5015,
       "documents": 375,
       "local_transport": 1750
     }
   },
   "tradeoffs": [
+    {
+      "issue": "ההצעה ליעד LON נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)",
+      "decision": "המסלול תוקן באותו יעד",
+      "reason": "timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30"
+    },
     {
       "traveler_id": "noa",
       "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים",

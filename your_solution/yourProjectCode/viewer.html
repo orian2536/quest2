@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צופה הרצות - קווסט 2: תכנון טיול רב-סוכנים</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1:      #ffffff;
+    --page-plane:     #f9f9f9;
+    --text-primary:   #191919;
+    --text-secondary: #666666;
+    --border:         rgba(11,11,11,0.14);
+    --gridline:       #e7e7e7;
+    --baseline:       #c2c2c2;
+
+    --c-propose:  #257de0;
+    --c-revise:   #fbb315;
+    --c-veto:     #dc3c3d;
+    --c-approve:  #0aac23;
+    --c-escalate: #6a4ce2;
+
+    --status-good:     #0aac23;
+    --status-critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1:      #191919;
+      --page-plane:     #0b0b0b;
+      --text-primary:   #efefef;
+      --text-secondary: #9c9c9c;
+      --border:         rgba(255,255,255,0.16);
+      --gridline:       #303030;
+      --baseline:       #474747;
+
+      --c-propose:  #338ced;
+      --c-revise:   #d28e05;
+      --c-veto:     #eb6263;
+      --c-approve:  #0aac23;
+      --c-escalate: #9887ef;
+    }
+  }
+
+  * { box-sizing: border-box; min-width: 0; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--page-plane);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    direction: rtl;
+  }
+  .app { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; overflow-wrap: break-word; }
+  h1, h2, h3, p, div, span, li, td, th { overflow-wrap: break-word; word-break: break-word; }
+  img { max-width: 100%; }
+
+  header h1 { font-size: 1.3rem; margin: 4px 0 2px; }
+  header .subtitle { color: var(--text-secondary); font-size: 0.92rem; margin: 0 0 16px; }
+
+  .scenario-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .scenario-tabs button {
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .scenario-tabs button.active {
+    background: var(--c-propose);
+    border-color: var(--c-propose);
+    color: #ffffff;
+    font-weight: bold;
+  }
+  .scenario-story {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    margin: 4px 0 14px;
+  }
+
+  .diagram-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 1 / 1;
+    margin: 10px auto 18px;
+  }
+  .diagram-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .diagram-wrap svg line {
+    stroke: var(--baseline);
+    stroke-width: 1.2;
+    transition: stroke 0.2s, stroke-width 0.2s;
+  }
+  .diagram-wrap svg line.active { stroke-width: 2.6; }
+
+  .node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 27%;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.72rem;
+    line-height: 1.2;
+    padding: 4px;
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .node.center { width: 33%; font-weight: bold; font-size: 0.78rem; }
+  .node.n-itinerary     { left: 50%; top: 10%; }
+  .node.n-budget        { left: 14%; top: 86%; }
+  .node.n-accessibility { left: 86%; top: 86%; }
+  .node.n-travel_agent  { left: 50%; top: 50%; }
+
+  .node.active {
+    border-color: var(--active-color, var(--c-propose));
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-color, var(--c-propose)) 22%, transparent);
+  }
+
+  .controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .controls button {
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    min-width: 72px;
+  }
+  .controls button:disabled { opacity: 0.4; cursor: default; }
+  .controls button.primary { background: var(--c-propose); border-color: var(--c-propose); color: #fff; font-weight: bold; }
+
+  .step-counter {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin: 0 0 14px;
+  }
+
+  .step-panel {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+  }
+  .step-panel .step-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .step-panel .agent-name { font-weight: bold; font-size: 1.02rem; }
+  .step-panel .round-badge { color: var(--text-secondary); font-size: 0.85rem; }
+  .action-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+  .step-panel .step-summary { font-size: 0.95rem; line-height: 1.5; }
+
+  h2.section-title { font-size: 1.08rem; margin: 26px 0 10px; border-top: 1px solid var(--gridline); padding-top: 18px; }
+  h3.sub-title { font-size: 0.98rem; margin: 18px 0 6px; }
+
+  .budget-bar-row { margin-bottom: 4px; }
+  .budget-bar-track {
+    position: relative;
+    height: 18px;
+    border-radius: 9px;
+    background: var(--gridline);
+    overflow: hidden;
+  }
+  .budget-bar-fill { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; border-radius: 9px; }
+  .budget-bar-label { font-size: 0.88rem; margin-top: 5px; }
+  .status-text { font-weight: bold; }
+  .status-text.good { color: var(--status-good); }
+  .status-text.critical { color: var(--status-critical); }
+
+  .tradeoff-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .tradeoff-card .t-row { margin-bottom: 4px; }
+  .tradeoff-card .t-label { color: var(--text-secondary); font-size: 0.78rem; display: block; }
+
+  .block-reason-list { list-style: none; padding: 0; margin: 0 0 14px; }
+  .block-reason-list li {
+    border-right: 3px solid var(--c-veto);
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    background: var(--surface-1);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.9rem;
+  }
+  .block-reason-list li b { color: var(--c-veto); }
+
+  .alt-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    background: var(--surface-1);
+  }
+  .alt-card .alt-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; margin-bottom: 4px; }
+  .alt-card .alt-dest { font-weight: bold; font-size: 1.0rem; }
+  .alt-card .alt-cost { color: var(--text-secondary); font-size: 0.9rem; }
+  .alt-card .alt-condition { font-size: 0.9rem; margin-bottom: 6px; }
+  .alt-card .alt-days { font-size: 0.82rem; color: var(--text-secondary); }
+
+  .question-box {
+    background: color-mix(in srgb, var(--c-escalate) 10%, var(--surface-1));
+    border: 1px solid var(--c-escalate);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+  .question-box .q-title { font-weight: bold; color: var(--c-escalate); margin-bottom: 6px; }
+
+  .evidence-note {
+    background: var(--surface-1);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+
+  footer.app-footer { text-align: center; color: var(--text-secondary); font-size: 0.78rem; margin-top: 30px; }
+
+  @media (max-width: 420px) {
+    .app { padding: 10px 10px 36px; }
+    header h1 { font-size: 1.12rem; }
+    .node { font-size: 0.62rem; }
+    .controls button { padding: 7px 10px; font-size: 0.88rem; min-width: 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>צופה הרצות: תכנון טיול רב-סוכנים</h1>
+    <p class="subtitle">כל פעולה עוברת דרך סוכן הנסיעות, שבמרכז. בחרו תרחיש וצפו בשיחה בין הסוכנים צעד-צעד.</p>
+  </header>
+
+  <nav class="scenario-tabs" id="scenarioTabs"></nav>
+  <p class="scenario-story" id="scenarioStory"></p>
+
+  <div class="diagram-wrap" id="diagramWrap">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <line id="line-itinerary"     x1="50" y1="50" x2="50" y2="10"></line>
+      <line id="line-budget"        x1="50" y1="50" x2="14" y2="86"></line>
+      <line id="line-accessibility" x1="50" y1="50" x2="86" y2="86"></line>
+    </svg>
+    <div class="node n-travel_agent"  id="node-travel_agent">סוכן<br>הנסיעות</div>
+    <div class="node n-itinerary"     id="node-itinerary">סוכן<br>המסלול</div>
+    <div class="node n-budget"        id="node-budget">סוכן<br>התקציב</div>
+    <div class="node n-accessibility" id="node-accessibility">סוכן<br>הנגישות</div>
+  </div>
+
+  <div class="controls">
+    <button id="btnPrev" title="הצעד הקודם">⏮ הקודם</button>
+    <button id="btnPlay" class="primary" title="נגן/השהה">▶ נגן</button>
+    <button id="btnStop" title="עצור וחזור לצעד הראשון">⏹ עצור</button>
+    <button id="btnNext" title="הצעד הבא">הבא ⏭</button>
+  </div>
+  <p class="step-counter" id="stepCounter"></p>
+
+  <div class="step-panel" id="stepPanel"></div>
+
+  <div id="summaryPanel"></div>
+
+  <footer class="app-footer">הנתונים נטענים ישירות מתוך outputs/ ומ-evidence/ בזמן בנייה; הקובץ הזה אינו ניגש לאינטרנט ואינו טוען שום ספרייה חיצונית.</footer>
+</div>
+
+<script>
+const DATA = {"scenarios": [{"id": "s1", "title": "תרחיש 1: יוצאים לדרך", "story": "הנהלת הסטארטאפ הייתה נדיבה והקצתה תקציב גדול. הצוות יוצא ביום ראשון וחוזר ביום חמישי, בלי שבת באמצע. כל היעדים בחבילה עומדים לבחירה.", "budget_ils": 38000, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: אפשרי (רצפת מחיר 21305 ₪)", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "LON: נועה בחדר יחיד במלון השקט H-LON-2 (18 מדרגות, אין לה מגבלה). דנה והשאר ב-H-LON-1 (2 מדרגות, מעלית). בר בסוהו (A-LON-08, ", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 31490 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30", "round": 1}, {"step": 6, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: בדיקה דטרמיניסטית: timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30", "round": 1}, {"step": 7, "agent": "itinerary", "action": "revise", "summary": "LON: תוקן: ביום החזרה (11/3) ארוחת הצהריים, שהסתיימה ב-13:30, הוחלפה בטיול בהייד פארק 09:00-12:00, לפני מועד היציאה 13:15. נו", "round": 2}, {"step": 8, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 30740 ₪", "round": 2}, {"step": 9, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2}, {"step": 10, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 2}], "destination": "LON", "destination_label": "לונדון", "total_cost_ils": 30740, "by_category_ils": {"transport": 14000, "lodging": 9600, "activities": 5015, "documents": 375, "local_transport": 1750}, "tradeoffs": [{"issue": "ההצעה ליעד LON נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)", "decision": "המסלול תוקן באותו יעד", "reason": "timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30"}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-LON-2); יש פעילות אחת משותפת מקטגוריית nightlife שכל הקבוצה (כולל נועה) משתתפת בה", "reason": "הלינה - שם נמדד רצון השקט בפועל - עונה עליו במלואה; ההשתתפות המשותפת באירוע החברתי הזה היא בחירה, לא פשרה על הלינה"}], "day_item_counts": [2, 2, 3, 2, 1]}, {"id": "s2", "title": "תרחיש 2: סוף שבוע עמוס", "story": "הפעם הטיול נמשך על פני סוף שבוע, והתקציב צמוד יותר. איתי רוצה לצאת בערב, נועה רוצה שקט, ורן לא יכול לעבור את התקרה שלו.", "budget_ils": 17500, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-15 לפחות (יציאה ב-2027-03-15); LON: חסום - רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17500 ₪)", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ETH: כל הרצונות שולבו: נועה במלון השקט H-ETH-1 עם פעילויות טבע, ואיתי ליד הבילוי ב-H-ETH-2 עם שלושה ערבי חיי לילה. יעל בחדר י", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 17240 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 1}], "destination": "ETH", "destination_label": "אילת", "total_cost_ils": 17240, "by_category_ils": {"transport": 2800, "lodging": 8400, "activities": 6040, "documents": 0, "local_transport": 0}, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}, {"issue": "ביום שבת (2027-03-13) אין אף מסעדה פתוחה ב-ETH", "decision": "לא תוכננה ארוחה במסעדה ביום הזה", "reason": "כל המסעדות ב-ETH מקטגוריית food סגורות ביום הזה: A-ETH-05, A-ETH-06, A-ETH-09"}], "day_item_counts": [4, 2, 2, 2, 2]}, {"id": "s3", "title": "תרחיש 3: האותיות הקטנות", "story": "כל היעדים נראים אפשריים, והמחירים של אחד מהם מפתים. כדאי לבדוק את החוקים של כל יעד לפני שמזמינים.", "budget_ils": 30000, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-25 לפחות (יציאה ב-2027-03-25); LON: אפשרי (רצפת מחיר 21305 ₪)", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ETH: הרצונות שקט, טבע וחיי לילה שולבו, ולכן אין רצון שנשאר בחוץ. הלינה מפוצלת: נועה ודנה במלון השקט וללא מדרגות (H-ETH-1), וא", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 20275 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 1}], "destination": "ETH", "destination_label": "אילת", "total_cost_ils": 20275, "by_category_ils": {"transport": 2800, "lodging": 8400, "activities": 9075, "documents": 0, "local_transport": 0}, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}], "day_item_counts": [4, 4, 3, 4, 2]}, {"id": "s4", "title": "תרחיש 4: דרישות ההנהלה", "story": "ההנהלה אישרה טיול רק אם הוא בחו\"ל, ובתקציב של 17,000 שקל לכל הקבוצה. כולם חייבים להגיע.", "budget_ils": 17000, "abroad_only": true, "status": "infeasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: חסום - abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: חסום - רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)", "round": 1}, {"step": 2, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית (floor.py) מצאה שכל היעדים המותרים חסומים בהוכחה, עוד לפני כל הצעה: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)", "round": 1}, {"step": 3, "agent": "itinerary", "action": "propose", "summary": "ATH: הרצון של נועה ל'שקט' מולא רק חלקית: אין באתונה מלון עם quiet=true. הפעילויות שלה שקטות ברובן, למעט הטברנה, ארוחת הגג והס", "round": 1}, {"step": 4, "agent": "budget", "action": "veto", "summary": "חריגה מהתקציב הקבוצתי: העלות הכוללת 17,060 ₪ לעומת תקציב של 17,000 ₪, חריגה של 60 ₪. התקרה האישית של רן לא נחצתה (3,340 ₪ מתוך 4,500 ₪).", "round": 1}, {"step": 5, "agent": "accessibility", "action": "veto", "summary": "yael: הדרכון של יעל פג ב-2027-05-20. ביוון (אזור שנגן) הדרכון חייב להיות תקף לפחות 3 חודשים אחרי היציאה. היציאה היא ב-2027-03-11, ולכן נדרש תוקף עד 2027-06-11 לפחות. ההפרה חלה על כל השתתפותה של יעל בטיול (טיסות, לינה ופעילויות).", "round": 1}, {"step": 6, "agent": "travel_agent", "action": "escalate", "summary": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪). יש 4 חלופות אפשריות: אילת (ETH) ב-16150 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-16980 ₪, רק אם הדרכון של יעל יחודש לפני הנסיעה; לונדון (LON) ב-21900 ₪, רק אם מגדילים את התקציב הקבוצתי לפחות ל-21900 ₪; אתונה (ATH) ב-15150 ₪, רק בלי יעל בטיול. איזו מהן את מעדיפה?", "round": 1}], "violated_constraints": ["ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי", "ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11)", "LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)"], "question_for_human": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪). יש 4 חלופות אפשריות: אילת (ETH) ב-16150 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-16980 ₪, רק אם הדרכון של יעל יחודש לפני הנסיעה; לונדון (LON) ב-21900 ₪, רק אם מגדילים את התקציב הקבוצתי לפחות ל-21900 ₪; אתונה (ATH) ב-15150 ₪, רק בלי יעל בטיול. איזו מהן את מעדיפה?", "alternatives": [{"destination": "ETH", "destination_label": "אילת", "total_cost_ils": 16150, "relaxes": ["abroad_only"], "relax_labels": ["ויתור על הדרישה שהטיול יהיה בחו\"ל"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}], "day_item_counts": [2, 2, 2, 2, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 16980, "relaxes": ["passport"], "relax_labels": ["בתנאי שהדרכון החוסם יחודש לפני הנסיעה"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "הלינה של נועה (H-ATH-2) מסומנת quiet=false. הרצון מומש חלקית בלבד, בפעילויות שקטות שהיא משתתפת בהן: A-ATH-09, A-ATH-04, A-ATH-02."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [1, 3, 1, 2, 1]}, {"destination": "LON", "destination_label": "לונדון", "total_cost_ils": 21900, "relaxes": ["budget"], "relax_labels": ["בתנאי שהתקציב הקבוצתי יוגדל"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "המלון H-LON-3, שבו נועה לנה, מסומן quiet=false (ליד כביש ראשי). הרצון ממומש רק חלקית, בפעילויות שקטות שהיא משתתפת בהן: A-LON-04, A-LON-02 ו-A-LON-01."}, {"traveler_id": "itai", "issue": "איתי ביקש/ה חיי לילה", "decision": "לא נכלל בהצעה הנוכחית", "reason": "אין בהצעה אף פעילות מקטגוריית nightlife שאיתי משתתף בה."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-LON-3) אינה מסומנת quiet=true"}], "day_item_counts": [1, 2, 1, 1, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 15150, "relaxes": ["everyone_travels"], "relax_labels": ["בלי יעל בטיול"], "excluded_traveler_name": "יעל", "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "מומש חלקית: המלון H-ATH-2 מסומן quiet=false. נועה כן משתתפת בפעילויות שקטות: A-ATH-02, A-ATH-09 ו-A-ATH-04."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [3, 2, 3, 2, 1]}]}], "evidence": {"id": "evidence_s2", "label": "ריצה קודמת (לפני תיקון) - תרחיש s2, 2026-12-21", "title": "ראיה: וטו אמיתי מריצה קודמת (commit 967243333acca1abd7e3c3e730667cd4ef4920a7)", "note": "ריצה אמיתית ישנה של תרחיש s2, משוחזרת בלי שינוי מהיסטוריית git (ראו evidence/README.md). כאן רואים וטו אמיתי: סוכן הנגישות פוסל הצעה ליעד אתונה (ATH) בגלל מדרגות שחורגות ממגבלת דנה ודרכון שפג אצל יעל, וסוכן הנסיעות מחזיר לתיקון - סוכן המסלול עובר ליעד אילת (ETH) בסבב 2, שם שתי הבעיות נעלמות, וזה מאושר. בגרסה הנוכחית של הקוד, floor.py בודק חסמים ברמת היעד כאלה מראש, לפני ההצעה הראשונה - ולכן וטו בגלל בחירת יעד שגויה כבר לא קורה בפועל. אבל וטו עדיין יכול לקרות על טעויות תזמון בתוך יעד תקין - בדיוק מה שקרה בריצה האחרונה של s1 (ראו evidence/README.md ואת סבב 1 של s1 בצופה).", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "פותח משימה ומחלק לסוכנים", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ATH: רצונות: 'טבע' של נועה משולב (הר ליקבטוס), 'שקט' משולב חלקית (מוזיאון, חמאם, ליקבטוס) אך המלון H-ATH-2 אינו מסומן כשקט. '", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין: 16610 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "veto", "summary": "dana: דנה משתתפת בסיור הרגלי בפלאקה ובמונסטיראקי (2027-03-11), שיש בו 14 מדרגות, והתקרה שלה היא 10.; yael: הדרכון של יעל תקף עד 2027-05-20. לפי כללי שנגן הוא חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות.", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: נגישות/מגבלות: dana: דנה משתתפת בסיור הרגלי בפלאקה ובמונסטיראקי (2027-03-11), שיש בו 14 מדרגות, והתקרה שלה היא 10.; yael: הדרכון של יעל תקף עד 2027-05-20. לפי כללי שנגן הוא חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות.", "round": 1}, {"step": 6, "agent": "itinerary", "action": "revise", "summary": "ETH: היעד שונה מ-ATH ל-ETH בעקבות הפסילה. 'שקט' של נועה: מלון שקט על החוף, ספא ושייט שקיעה, והיא לא משתתפת בבילויי הלילה. 'טב", "round": 2}, {"step": 7, "agent": "budget", "action": "approve", "summary": "תקציב תקין: 15725 ₪", "round": 2}, {"step": 8, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2}, {"step": 9, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה", "round": 2}], "outcome_label": "אילת (ETH) - אושר בסבב 2, אחרי וטו אמיתי בסבב 1"}, "traveler_names": {"noa": "נועה", "dana": "דנה", "itai": "איתי", "ran": "רן", "yael": "יעל"}, "destination_names": {"ETH": "אילת", "ATH": "אתונה", "LON": "לונדון"}};
+
+const AGENT_LABEL = {
+  travel_agent: "סוכן הנסיעות",
+  itinerary: "סוכן המסלול",
+  budget: "סוכן התקציב",
+  accessibility: "סוכן הנגישות",
+};
+
+const ACTION_STYLE = {
+  propose:  { color: "var(--c-propose)",  label: "הצעה" },
+  revise:   { color: "var(--c-revise)",   label: "תיקון", darkText: true },
+  veto:     { color: "var(--c-veto)",     label: "וטו" },
+  approve:  { color: "var(--c-approve)",  label: "אישור" },
+  escalate: { color: "var(--c-escalate)", label: "הסלמה" },
+};
+
+const NODES = ["travel_agent", "itinerary", "budget", "accessibility"];
+const LINES = ["itinerary", "budget", "accessibility"];
+
+let allEntries = [];     // DATA.scenarios + [DATA.evidence]
+let currentEntry = null;
+let currentIndex = 0;
+let playTimer = null;
+
+function fmtMoney(n) {
+  if (n === null || n === undefined) return "-";
+  return n.toLocaleString("he-IL") + " ₪";
+}
+
+function buildTabs() {
+  const nav = document.getElementById("scenarioTabs");
+  nav.innerHTML = "";
+  allEntries.forEach((entry, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = entry.label || (entry.id.toUpperCase() + " - " + entry.title);
+    btn.addEventListener("click", () => selectEntry(i));
+    btn.dataset.idx = i;
+    nav.appendChild(btn);
+  });
+}
+
+function selectEntry(i) {
+  currentEntry = allEntries[i];
+  currentIndex = 0;
+  stopPlay();
+  [...document.getElementById("scenarioTabs").children].forEach((b, bi) => {
+    b.classList.toggle("active", bi === i);
+  });
+  document.getElementById("scenarioStory").textContent = currentEntry.story || currentEntry.note || "";
+  renderStep();
+  renderSummary();
+}
+
+function activeColorFor(event) {
+  const style = ACTION_STYLE[event.action] || { color: "var(--c-propose)" };
+  return style.color;
+}
+
+function renderDiagram(event) {
+  NODES.forEach((n) => {
+    const el = document.getElementById("node-" + n);
+    el.classList.remove("active");
+    el.style.removeProperty("--active-color");
+  });
+  LINES.forEach((n) => {
+    document.getElementById("line-" + n).classList.remove("active");
+  });
+  if (!event) return;
+  const color = activeColorFor(event);
+  const centerNode = document.getElementById("node-travel_agent");
+  centerNode.classList.add("active");
+  centerNode.style.setProperty("--active-color", color);
+
+  if (event.agent !== "travel_agent" && NODES.includes(event.agent)) {
+    const el = document.getElementById("node-" + event.agent);
+    el.classList.add("active");
+    el.style.setProperty("--active-color", color);
+    const line = document.getElementById("line-" + event.agent);
+    if (line) {
+      line.classList.add("active");
+      line.style.stroke = color;
+    }
+  } else {
+    // travel_agent itself acted (propose/veto/revise/approve/escalate) -
+    // every message passes through the center, so all three spokes pulse.
+    LINES.forEach((n) => {
+      const line = document.getElementById("line-" + n);
+      line.classList.add("active");
+      line.style.stroke = color;
+    });
+  }
+}
+
+function renderStep() {
+  const events = currentEntry.events;
+  const event = events[currentIndex];
+  document.getElementById("stepCounter").textContent =
+    `צעד ${currentIndex + 1} מתוך ${events.length}`;
+
+  const style = ACTION_STYLE[event.action] || { color: "var(--c-propose)", label: event.action };
+  const panel = document.getElementById("stepPanel");
+  panel.innerHTML = `
+    <div class="step-top">
+      <span class="agent-name">${AGENT_LABEL[event.agent] || event.agent}</span>
+      <span class="action-badge" style="background:${style.color}; ${style.darkText ? "color:#0b0b0b;" : ""}">${style.label}</span>
+      <span class="round-badge">סבב ${event.round}</span>
+    </div>
+    <div class="step-summary">${event.summary}</div>
+  `;
+
+  renderDiagram(event);
+
+  document.getElementById("btnPrev").disabled = currentIndex === 0;
+  document.getElementById("btnNext").disabled = currentIndex === events.length - 1;
+}
+
+function relaxLabelsText(alt) {
+  return (alt.relax_labels || []).join("; ");
+}
+
+function budgetBarHtml(cost, budget) {
+  const pct = budget > 0 ? Math.min(100, Math.round((cost / budget) * 100)) : 0;
+  const over = cost > budget;
+  const color = over ? "var(--status-critical)" : "var(--status-good)";
+  const statusText = over
+    ? `מעל התקציב ב-${fmtMoney(cost - budget)}`
+    : `בתוך התקציב (${pct}% מהתקציב)`;
+  const statusClass = over ? "critical" : "good";
+  return `
+    <div class="budget-bar-row">
+      <div class="budget-bar-track">
+        <div class="budget-bar-fill" style="width:${pct}%; background:${color};"></div>
+      </div>
+      <div class="budget-bar-label">
+        עלות בפועל: <b>${fmtMoney(cost)}</b> מתוך תקציב קבוצתי <b>${fmtMoney(budget)}</b> -
+        <span class="status-text ${statusClass}">${statusText}</span>
+      </div>
+    </div>
+  `;
+}
+
+function tradeoffsTableHtml(tradeoffs) {
+  if (!tradeoffs || tradeoffs.length === 0) {
+    return `<p>לא נמצאה התנגשות רצונות או פער שדרש פשרה בתרחיש הזה.</p>`;
+  }
+  return tradeoffs.map((t) => `
+    <div class="tradeoff-card">
+      <div class="t-row"><span class="t-label">מה ההתנגשות / הפער</span>${t.issue || ""}</div>
+      <div class="t-row"><span class="t-label">איך הוחלט</span>${t.decision || ""}</div>
+      <div class="t-row"><span class="t-label">למה</span>${t.reason || ""}</div>
+    </div>
+  `).join("");
+}
+
+function feasibleSummaryHtml(entry) {
+  return `
+    <h2 class="section-title">התוצאה הסופית - ${entry.destination_label} (${entry.destination})</h2>
+    ${budgetBarHtml(entry.total_cost_ils, entry.budget_ils)}
+    <h3 class="sub-title">פשרות והתנגשויות רצונות</h3>
+    ${tradeoffsTableHtml(entry.tradeoffs)}
+    <p style="font-size:0.82rem; color:var(--text-secondary);">
+      ימים עם פעילויות: ${entry.day_item_counts.map((n) => n + " פעילויות").join(" | ")}
+    </p>
+  `;
+}
+
+function infeasibleSummaryHtml(entry) {
+  const blockReasons = (entry.violated_constraints || []).map((c) => {
+    const idx = c.indexOf(":");
+    const code = idx > -1 ? c.slice(0, idx).trim() : "";
+    const rest = idx > -1 ? c.slice(idx + 1).trim() : c;
+    const label = DATA.destination_names[code] || code;
+    return `<li><b>${label} (${code}):</b> ${rest}</li>`;
+  }).join("");
+
+  const alts = (entry.alternatives || []).map((alt) => `
+    <div class="alt-card">
+      <div class="alt-head">
+        <span class="alt-dest">${alt.destination_label} (${alt.destination})</span>
+        <span class="alt-cost">${fmtMoney(alt.total_cost_ils)}</span>
+      </div>
+      <div class="alt-condition">${relaxLabelsText(alt)}</div>
+      ${tradeoffsTableHtml(alt.tradeoffs)}
+      <div class="alt-days">ימים עם פעילויות: ${alt.day_item_counts.map((n) => n + " פעילויות").join(" | ")}</div>
+    </div>
+  `).join("");
+
+  return `
+    <h2 class="section-title">התוצאה הסופית - כל היעדים נחסמו</h2>
+    <h3 class="sub-title">למה כל יעד נחסם (בדיקה דטרמיניסטית, לפני כל הצעה)</h3>
+    <ul class="block-reason-list">${blockReasons}</ul>
+    <h3 class="sub-title">החלופות האפשריות</h3>
+    ${alts}
+    <h3 class="sub-title">השאלה לנועה</h3>
+    <div class="question-box">
+      <div class="q-title">question_for_human</div>
+      ${entry.question_for_human}
+    </div>
+  `;
+}
+
+function evidenceSummaryHtml(entry) {
+  return `
+    <h2 class="section-title">מה קרה בריצה הזו</h2>
+    <div class="evidence-note">${entry.note}</div>
+    <p><b>תוצאה:</b> ${entry.outcome_label}</p>
+  `;
+}
+
+function renderSummary() {
+  const el = document.getElementById("summaryPanel");
+  if (currentEntry.id && currentEntry.id.startsWith("evidence")) {
+    el.innerHTML = evidenceSummaryHtml(currentEntry);
+  } else if (currentEntry.status === "feasible") {
+    el.innerHTML = feasibleSummaryHtml(currentEntry);
+  } else {
+    el.innerHTML = infeasibleSummaryHtml(currentEntry);
+  }
+}
+
+function stopPlay() {
+  if (playTimer) {
+    clearInterval(playTimer);
+    playTimer = null;
+    document.getElementById("btnPlay").textContent = "▶ נגן";
+  }
+}
+
+function togglePlay() {
+  if (playTimer) {
+    stopPlay();
+    return;
+  }
+  document.getElementById("btnPlay").textContent = "⏸ השהה";
+  playTimer = setInterval(() => {
+    if (currentIndex >= currentEntry.events.length - 1) {
+      stopPlay();
+      return;
+    }
+    currentIndex++;
+    renderStep();
+  }, 1700);
+}
+
+document.getElementById("btnPrev").addEventListener("click", () => {
+  stopPlay();
+  if (currentIndex > 0) { currentIndex--; renderStep(); }
+});
+document.getElementById("btnNext").addEventListener("click", () => {
+  stopPlay();
+  if (currentIndex < currentEntry.events.length - 1) { currentIndex++; renderStep(); }
+});
+document.getElementById("btnStop").addEventListener("click", () => {
+  stopPlay();
+  currentIndex = 0;
+  renderStep();
+});
+document.getElementById("btnPlay").addEventListener("click", togglePlay);
+
+allEntries = DATA.scenarios.slice();
+if (DATA.evidence) allEntries.push(DATA.evidence);
+buildTabs();
+selectEntry(0);
+</script>
+</body>
+</html>

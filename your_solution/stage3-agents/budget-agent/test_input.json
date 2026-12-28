@@ -53,15 +53,15 @@
         "check_out": "2027-03-25",
         "rooms": [
           {
-            "room_type": "single",
+            "room_type": "double",
             "traveler_ids": [
-              "itai"
+              "itai",
+              "ran"
             ]
           },
           {
-            "room_type": "double",
+            "room_type": "single",
             "traveler_ids": [
-              "ran",
               "yael"
             ]
           }
@@ -97,23 +97,13 @@
             ]
           },
           {
-            "activity_id": "A-ETH-04",
-            "start": "17:00",
-            "end": "19:00",
+            "activity_id": "A-ETH-07",
+            "start": "20:30",
+            "end": "23:30",
             "traveler_ids": [
-              "noa",
-              "dana",
               "itai",
               "ran",
               "yael"
-            ]
-          },
-          {
-            "activity_id": "A-ETH-10",
-            "start": "21:00",
-            "end": "23:30",
-            "traveler_ids": [
-              "itai"
             ]
           }
         ]
@@ -134,11 +124,27 @@
             ]
           },
           {
-            "activity_id": "A-ETH-07",
-            "start": "20:30",
-            "end": "23:30",
+            "activity_id": "A-ETH-06",
+            "start": "13:30",
+            "end": "15:00",
             "traveler_ids": [
-              "itai"
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
+          {
+            "activity_id": "A-ETH-04",
+            "start": "17:00",
+            "end": "19:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
             ]
           }
         ]
@@ -160,8 +166,8 @@
           },
           {
             "activity_id": "A-ETH-06",
-            "start": "19:00",
-            "end": "20:30",
+            "start": "12:30",
+            "end": "14:00",
             "traveler_ids": [
               "noa",
               "dana",
@@ -175,7 +181,9 @@
             "start": "21:00",
             "end": "23:30",
             "traveler_ids": [
-              "itai"
+              "itai",
+              "ran",
+              "yael"
             ]
           }
         ]
@@ -184,22 +192,27 @@
         "date": "2027-03-24",
         "items": [
           {
-            "activity_id": "A-ETH-03",
-            "start": "10:00",
-            "end": "12:00",
+            "activity_id": "A-ETH-01",
+            "start": "09:30",
+            "end": "12:30",
             "traveler_ids": [
+              "noa",
+              "dana",
               "itai",
               "ran",
               "yael"
             ]
           },
           {
-            "activity_id": "A-ETH-01",
-            "start": "10:00",
-            "end": "13:00",
+            "activity_id": "A-ETH-06",
+            "start": "13:00",
+            "end": "14:30",
             "traveler_ids": [
               "noa",
-              "dana"
+              "dana",
+              "itai",
+              "ran",
+              "yael"
             ]
           },
           {
@@ -207,7 +220,9 @@
             "start": "20:30",
             "end": "23:30",
             "traveler_ids": [
-              "itai"
+              "itai",
+              "ran",
+              "yael"
             ]
           }
         ]
@@ -215,6 +230,18 @@
       {
         "date": "2027-03-25",
         "items": [
+          {
+            "activity_id": "A-ETH-08",
+            "start": "10:00",
+            "end": "12:00",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
+            ]
+          },
           {
             "activity_id": "A-ETH-06",
             "start": "12:30",
@@ -230,7 +257,7 @@
         ]
       }
     ],
-    "notes_for_other_agents": "הרצונות שקט, טבע וחיי לילה שולבו. נועה ודנה במלון השקט H-ETH-1 (0 מדרגות), ואיתי, רן ויעל ב-H-ETH-2 מול הברים. A-ETH-03 (40 מדרגות) מיועד רק לאיתי, רן ויעל, ובאותו זמן נועה ודנה בשנורקלינג. כל הארוחות המשותפות במסעדה הצמחונית A-ETH-06. אין רצונות שנשארו בלי מענה."
+    "notes_for_other_agents": "כל הרצונות שולבו: שקט וטבע לנועה (מלון H-ETH-1, שנורקלינג וטיול ג'יפים), חיי לילה לאיתי (מלון H-ETH-2 ופעילויות ערב). הלינה פוצלה: נועה ודנה במלון השקט ללא מדרגות, והשאר בטיילת. טיול הג'יפים (A-ETH-02) מסומן quiet=false, אך נכלל בגלל הרצון לטבע. ארוחות הצהריים כולן ב-A-ETH-06, מסעדה צמחונית."
   },
   "group_budget_ils": 30000,
   "travelers": [
@@ -413,34 +440,6 @@
       "quiet": false,
       "vegetarian_ok": null,
       "notes": "יציאה אחת ביום, 08:00"
-    },
-    {
-      "id": "A-ETH-03",
-      "city": "ETH",
-      "name": "המצפה התת-ימי",
-      "category": "culture",
-      "price_pp": 95,
-      "duration_min": 120,
-      "days": [
-        "sun",
-        "mon",
-        "tue",
-        "wed",
-        "thu",
-        "fri"
-      ],
-      "open": "09:00",
-      "close": "16:00",
-      "hours_override": {
-        "fri": [
-          "09:00",
-          "13:00"
-        ]
-      },
-      "steps": 40,
-      "quiet": false,
-      "vegetarian_ok": null,
-      "notes": "מדרגות ספירלה"
     },
     {
       "id": "A-ETH-04",

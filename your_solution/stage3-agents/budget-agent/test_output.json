@@ -1,10 +1,10 @@
 {
   "decision": "approve",
-  "computed_total_ils": 16800,
+  "computed_total_ils": 19320,
   "breakdown": {
     "transport": 2800,
     "lodging": 8400,
-    "activities": 5600,
+    "activities": 8120,
     "local_transport": 0,
     "documents": 0
   },
@@ -14,7 +14,7 @@
     {
       "traveler_id": "ran",
       "personal_budget_ils": 6000,
-      "share_ils": 3020,
+      "share_ils": 3700,
       "over_by_ils": 0
     }
   ],
