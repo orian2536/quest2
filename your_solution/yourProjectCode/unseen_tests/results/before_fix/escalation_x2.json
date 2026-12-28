@@ -1,0 +1,38 @@
+{
+  "scenario_id": "x2",
+  "reason": "3 סבבים נוצלו בלי הסכמה בין הסוכנים, אבל floor.py כבר הוכיח שהיעדים הבאים אפשריים מבחינת דרכון/abroad_only/תקציב - זה באג בצנרת (prompt/agent), לא חוסר אפשרות אמיתי, ולכן לא נכתב trip_plan עם status infeasible.",
+  "question_for_human": "לא הגענו להסכמה בין הסוכנים תוך 3 סבבים, אבל הבדיקה הדטרמיניסטית (floor.py) כבר הוכיחה מראש שהיעדים הבאים אפשריים מבחינת דרכון/abroad_only/תקציב: ATH, LON. זה מצביע על באג בצנרת (הסוכנים או הפרומפט), לא על כך שאי אפשר לטייל - אז לא נכתבה תוכנית \"infeasible\". רוצה שננסה שוב מיד, או שתרצי לעיין בהיסטוריית הסבבים (בקובץ ה-escalation) בעצמך קודם?",
+  "proven_possible_destinations": [
+    "ATH",
+    "LON"
+  ],
+  "history": [
+    {
+      "round": 1,
+      "destination": "ATH",
+      "dest_ok": true,
+      "dest_reason": null,
+      "violations": [
+        "budget: העלות האישית של טל (2025) חורגת מהתקרה שלו/ה (1800)"
+      ]
+    },
+    {
+      "round": 2,
+      "destination": "ATH",
+      "dest_ok": true,
+      "dest_reason": null,
+      "violations": [
+        "budget: העלות האישית של טל (2025) חורגת מהתקרה שלו/ה (1800)"
+      ]
+    },
+    {
+      "round": 3,
+      "destination": "ATH",
+      "dest_ok": true,
+      "dest_reason": null,
+      "violations": [
+        "budget: העלות האישית של טל (2025) חורגת מהתקרה שלו/ה (1800)"
+      ]
+    }
+  ]
+}

@@ -34,14 +34,17 @@ ESCALATIONS_DIR = os.path.join(REPO_ROOT, "your_solution", "yourProjectCode", "e
 
 
 class NeedsEscalation(Exception):
-    """Raised when 3 rounds are exhausted while floor.py has already proven
-    at least one destination is possible - that is a pipeline bug (the
-    agents got tangled up), not a genuine infeasibility, so main() must not
-    write a trip_plan claiming impossibility. See rules.md. Carries the
-    trace built so far (already including the escalate event) and a
-    question_for_human, so write_escalation()/main() can still persist
-    both a trace file and a real question even though no trip_plan is
-    written."""
+    """Raised when 3 rounds are exhausted while floor.py has NOT ruled out
+    at least one destination - since floor.py only models money and two
+    kinds of hard caps, this is genuinely ambiguous: it could be the agents
+    getting tangled up (a prompt/agent issue), or it could be a real
+    constraint floor.py simply doesn't check yet (as happened with personal
+    budget caps before that was fixed) - either way, main() must not write
+    a trip_plan claiming impossibility, since floor.py never proved that.
+    See rules.md. Carries the trace built so far (already including the
+    escalate event) and a question_for_human, so write_escalation()/main()
+    can still persist both a trace file and a real question even though no
+    trip_plan is written."""
     def __init__(self, scenario_id, possible_destinations, history, question, trace):
         self.scenario_id = scenario_id
         self.possible_destinations = possible_destinations
@@ -49,8 +52,8 @@ class NeedsEscalation(Exception):
         self.question = question
         self.trace = trace
         super().__init__(
-            f"[{scenario_id}] 3 rounds exhausted but floor.py proved "
-            f"{possible_destinations} possible - this is a bug, not infeasible"
+            f"[{scenario_id}] 3 rounds exhausted but floor.py did not rule out "
+            f"{possible_destinations} - unresolved disagreement, not a proven infeasibility"
         )
 
 
@@ -209,8 +212,9 @@ def run_scenario(world, scenario):
         log("travel_agent", "veto", "בדיקה דטרמיניסטית (floor.py) מצאה שכל היעדים המותרים חסומים בהוכחה, "
             "עוד לפני כל הצעה: " + "; ".join(violated), 1)
 
-        # The conclusion below is already proven by floor.py. But the trace
-        # must still show the team actually working (validate.py requires
+        # The conclusion below is already proven by floor.py (every
+        # destination was genuinely ruled out - a real impossibility, not a
+        # guess). But the trace must still show the team actually working (validate.py requires
         # >=2 distinct agents in it) - so run one real round through the
         # full pipeline, against the original (unfiltered) destination
         # list, purely for an honest trace. Its outcome does not change the
@@ -295,18 +299,23 @@ def run_scenario(world, scenario):
         log("travel_agent", "approve", "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", round_)
         return assemble_feasible(world, scenario, itinerary, hard, access_result, trace, history)
 
-    # 3 rounds exhausted. floor.py already proved possible_destinations is
-    # non-empty, so this is a pipeline bug (the agents never converged on a
-    # destination we know works), not a real infeasibility - raise instead
-    # of writing a dishonest trip_plan. See rules.md. Log the escalate event
-    # (with a real question) into the trace before raising, so main() can
-    # still persist an honest trace_<sid>.json even though no trip_plan is
-    # written.
+    # 3 rounds exhausted, but floor.py did NOT rule out possible_destinations
+    # (no hard block, no group/personal budget floor exceeded there) - that
+    # is not the same as floor.py having proven a real itinerary exists, so
+    # we can't tell from here whether the agents simply got tangled up or
+    # whether there's a real constraint floor.py doesn't check yet (as
+    # happened before with personal budget caps). Either way, writing
+    # "infeasible" would be a false claim we have no proof for - raise
+    # instead. See rules.md. Log the escalate event (with a real question)
+    # into the trace before raising, so main() can still persist an honest
+    # trace_<sid>.json even though no trip_plan is written.
     question = (
-        f'לא הגענו להסכמה בין הסוכנים תוך {MAX_ROUNDS} סבבים, אבל הבדיקה הדטרמיניסטית (floor.py) כבר '
-        f'הוכיחה מראש שהיעדים הבאים אפשריים מבחינת דרכון/abroad_only/תקציב: {", ".join(sorted(possible_destinations))}. '
-        'זה מצביע על באג בצנרת (הסוכנים או הפרומפט), לא על כך שאי אפשר לטייל - אז לא נכתבה תוכנית '
-        '"infeasible". רוצה שננסה שוב מיד, או שתרצי לעיין בהיסטוריית הסבבים (בקובץ ה-escalation) בעצמך קודם?'
+        f'לא הגענו להסכמה בין הסוכנים תוך {MAX_ROUNDS} סבבים, למרות שהבדיקה המקדימה (floor.py) לא '
+        f'מצאה סיבה לחסום מראש את היעדים הבאים: {", ".join(sorted(possible_destinations))}. זה יכול '
+        'להיות שהסוכנים פשוט לא הסתדרו עם זה, או שיש אילוץ אמיתי שהבדיקה המקדימה עדיין לא בודקת '
+        '(כפי שקרה בעבר עם תקרה אישית, עד שתוקן). בכל מקרה אין לנו הוכחה שבאמת אי אפשר, ולכן לא '
+        'נכתבה תוכנית "infeasible". רוצה שננסה שוב מיד, או שתרצי לעיין בהיסטוריית הסבבים (בקובץ '
+        'ה-escalation) בעצמך קודם?'
     )
     log("travel_agent", "escalate", question, MAX_ROUNDS)
     raise NeedsEscalation(sid, sorted(possible_destinations), history, question, trace)
@@ -385,7 +394,24 @@ def describe_alternative(world, scenario, alt):
         names = ", ".join(traveler_name(scenario, b) for b in blockers) or "המטייל/ת החסומ/ה"
         give_up = f'רק אם הדרכון של {names} יחודש לפני הנסיעה'
     elif relax_key == "budget":
-        give_up = f'רק אם מגדילים את התקציב הקבוצתי לפחות ל-{total} ₪'
+        # The number quoted here must be what THIS proposal actually costs
+        # (per checks.py's own per-traveler computation, in alt["budget"]),
+        # not floor.py's generic best-case floor for the destination - the
+        # two can differ whenever the real itinerary's room/transport
+        # assignment isn't the theoretical cheapest one.
+        per_traveler = alt["budget"].get("per_traveler", {})
+        tmap = {t["id"]: t for t in scenario["travelers"]}
+        personal_over = [(traveler_name(scenario, tid), cost) for tid, cost in per_traveler.items()
+                          if tmap[tid].get("personal_budget_ils") is not None and cost > tmap[tid]["personal_budget_ils"]]
+        group_over = total > scenario["group_budget_ils"]
+        if personal_over and group_over:
+            parts = ", ".join(f'של {name} לפחות ל-{cost} ₪' for name, cost in personal_over)
+            give_up = f'רק אם מגדילים גם את התקרה האישית {parts} וגם את התקציב הקבוצתי לפחות ל-{total} ₪'
+        elif personal_over:
+            parts = " ו".join(f'של {name} לפחות ל-{cost} ₪' for name, cost in personal_over)
+            give_up = f'רק אם מגדילים את התקרה האישית {parts}'
+        else:
+            give_up = f'רק אם מגדילים את התקציב הקבוצתי לפחות ל-{total} ₪'
     elif relax_key == "everyone_travels":
         excluded = alt.get("excluded_traveler_id")
         name = traveler_name(scenario, excluded) if excluded else "מטייל/ת אחד/ת"
@@ -423,7 +449,7 @@ def plan_from_hard(world, scenario, itinerary, hard, access_result, relax_keys, 
         "lodging": itinerary["lodging"],
         "days": itinerary["days"],
         "documents": access_result.get("required_documents", []),
-        "budget": {"total": hard["total"], "by_category": hard["by_category"]},
+        "budget": {"total": hard["total"], "by_category": hard["by_category"], "per_traveler": hard["per_traveler"]},
         "tradeoffs": tradeoffs,
         "relaxes": sorted(relax_keys),
     }
@@ -449,9 +475,10 @@ def _empty_trip_days(scenario, itinerary):
 
 def build_targeted_alternative(world, scenario, relax_key, destination, exclude_traveler=None):
     """Builds one real itinerary (via the itinerary/budget/accessibility
-    agents) for a destination that floor.py has already PROVEN becomes
-    possible under this exact relaxation - so the LLM call is only ever
-    spent on a case we already know has a real chance, never a guess.
+    agents) for a destination that floor.py did NOT rule out under this
+    exact relaxation - so the LLM call is only ever spent on a case that
+    at least passed the cheap pre-check, never a guess. This does not
+    guarantee a real itinerary exists; checks.py below still verifies it.
     Retries if checks.py finds an unrelated (non-relaxed) violation, since
     relaxing one dimension never excuses another, or if a day of the trip
     is left with zero scheduled activities."""
@@ -499,13 +526,15 @@ def build_targeted_alternative(world, scenario, relax_key, destination, exclude_
 
 def _prioritize_everyone_travels(world, scenario, options):
     """Among 'everyone_travels' candidates, prefer excluding a traveler
-    whose absence directly removes a real hard block (passport) elsewhere
-    - a concrete, explainable story ('without X, Y becomes possible')
-    instead of an arbitrary pick of whoever's exclusion happens to lower
-    the group size enough to clear the budget floor."""
+    whose absence directly removes a real hard block (passport) or a
+    personal-budget cap that can never be met - a concrete, explainable
+    story ('without X, Y becomes possible') instead of an arbitrary pick
+    of whoever's exclusion happens to lower the group size enough to
+    clear the budget floor."""
     blocking = set()
     for dest in scenario["destinations_allowed"]:
         blocking |= set(floor.passport_blocking_travelers(world, scenario, dest))
+        blocking |= {b[0] for b in floor.personal_budget_blocking_travelers(world, scenario, dest)}
     others = [o for o in options if o["relax_key"] != "everyone_travels"]
     et = [o for o in options if o["relax_key"] == "everyone_travels"]
     et.sort(key=lambda o: o["exclude_traveler"] not in blocking)
@@ -514,11 +543,12 @@ def _prioritize_everyone_travels(world, scenario, options):
 
 def build_proven_alternatives(world, scenario):
     """Replaces guessing from empirical agent failures: asks floor.py which
-    (relax_key, destination) combinations are PROVEN to become possible,
-    and only then spends an LLM call building a real itinerary for them.
-    One alternative per distinct relax key (at most 4 - the full
-    RELAX_KEYS set), so every key that floor.py proved viable is actually
-    represented, not capped away before it gets a chance."""
+    (relax_key, destination) combinations are NOT RULED OUT under that
+    relaxation, and only then spends an LLM call building a real itinerary
+    for them - never a guarantee, just a candidate that passed the cheap
+    pre-check. One alternative per distinct relax key (at most 4 - the
+    full RELAX_KEYS set), so every key floor.py did not rule out is
+    actually represented, not capped away before it gets a chance."""
     options = _prioritize_everyone_travels(world, scenario, floor.find_relax_options(world, scenario))
     alternatives = []
     seen_keys = set()
@@ -533,9 +563,9 @@ def build_proven_alternatives(world, scenario):
 
     if len(alternatives) < 2:
         raise RuntimeError(
-            f"[{scenario['scenario_id']}] only built {len(alternatives)} proven alternative(s), "
-            "but an infeasible trip_plan needs at least 2. floor.find_relax_options found "
-            f"{len(options)} candidate option(s) - investigate before re-running."
+            f"[{scenario['scenario_id']}] only built {len(alternatives)} alternative(s) that passed "
+            "the pre-check, but an infeasible trip_plan needs at least 2. floor.find_relax_options "
+            f"found {len(options)} candidate option(s) - investigate before re-running."
         )
     return alternatives
 
@@ -545,11 +575,12 @@ def write_escalation(exc):
     path = os.path.join(ESCALATIONS_DIR, f"escalation_{exc.scenario_id}.json")
     data = {
         "scenario_id": exc.scenario_id,
-        "reason": ("3 סבבים נוצלו בלי הסכמה בין הסוכנים, אבל floor.py כבר הוכיח שהיעדים הבאים "
-                   "אפשריים מבחינת דרכון/abroad_only/תקציב - זה באג בצנרת (prompt/agent), לא חוסר "
-                   "אפשרות אמיתי, ולכן לא נכתב trip_plan עם status infeasible."),
+        "reason": ("3 סבבים נוצלו בלי הסכמה בין הסוכנים, אבל הבדיקה המקדימה (floor.py) לא מצאה סיבה "
+                   "לחסום את היעדים הבאים מראש - ייתכן שהסוכנים פשוט לא הסתדרו, וייתכן שיש אילוץ "
+                   "אמיתי שהבדיקה המקדימה עדיין לא בודקת. אין כאן הוכחה שבאמת אי אפשר, ולכן לא נכתב "
+                   "trip_plan עם status infeasible."),
         "question_for_human": exc.question,
-        "proven_possible_destinations": exc.possible_destinations,
+        "not_ruled_out_destinations": exc.possible_destinations,
         "history": [
             {
                 "round": h["round"],

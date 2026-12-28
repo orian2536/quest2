@@ -1,0 +1,186 @@
+{
+  "scenario_id": "x1",
+  "status": "feasible",
+  "destination": "ATH",
+  "traveler_ids": [
+    "maya",
+    "omer",
+    "tal",
+    "gil",
+    "shir"
+  ],
+  "transport": [
+    {
+      "transport_id": "T-ATH-F1",
+      "date": "2027-04-11",
+      "traveler_ids": [
+        "maya",
+        "omer",
+        "tal",
+        "gil",
+        "shir"
+      ]
+    },
+    {
+      "transport_id": "T-ATH-R1",
+      "date": "2027-04-15",
+      "traveler_ids": [
+        "maya",
+        "omer",
+        "tal",
+        "gil",
+        "shir"
+      ]
+    }
+  ],
+  "lodging": [
+    {
+      "hotel_id": "H-ATH-2",
+      "check_in": "2027-04-11",
+      "check_out": "2027-04-15",
+      "rooms": [
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "maya",
+            "shir"
+          ]
+        },
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "omer",
+            "tal"
+          ]
+        },
+        {
+          "room_type": "single",
+          "traveler_ids": [
+            "gil"
+          ]
+        }
+      ]
+    }
+  ],
+  "days": [
+    {
+      "date": "2027-04-11",
+      "items": [
+        {
+          "activity_id": "A-ATH-03",
+          "start": "11:30",
+          "end": "14:00",
+          "traveler_ids": [
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        },
+        {
+          "activity_id": "A-ATH-10",
+          "start": "19:00",
+          "end": "20:30",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-04-12",
+      "items": [
+        {
+          "activity_id": "A-ATH-04",
+          "start": "10:00",
+          "end": "12:00",
+          "traveler_ids": [
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        },
+        {
+          "activity_id": "A-ATH-08",
+          "start": "20:30",
+          "end": "23:30",
+          "traveler_ids": [
+            "omer",
+            "tal",
+            "shir"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-04-13",
+      "items": [
+        {
+          "activity_id": "A-ATH-02",
+          "start": "10:00",
+          "end": "12:00",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-04-14",
+      "items": [
+        {
+          "activity_id": "A-ATH-09",
+          "start": "10:30",
+          "end": "12:30",
+          "traveler_ids": [
+            "gil",
+            "shir"
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-04-15",
+      "items": []
+    }
+  ],
+  "documents": [],
+  "budget": {
+    "total": 15530,
+    "by_category": {
+      "transport": 6500,
+      "lodging": 6160,
+      "activities": 2245,
+      "documents": 0,
+      "local_transport": 625
+    }
+  },
+  "tradeoffs": [
+    {
+      "issue": "ההצעה ליעד ATH נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)",
+      "decision": "המסלול תוקן באותו יעד",
+      "reason": "budget: העלות 16420 חורגת מהתקציב 16000"
+    },
+    {
+      "traveler_id": "gil",
+      "issue": "גיל ביקש/ה שקט",
+      "decision": "לא נכלל בהצעה הנוכחית",
+      "reason": "מולא חלקית בלבד: המלון H-ATH-2 מסומן quiet=false. גיל קיבל חדר יחיד ומשתתף בפעילויות שקטות (A-ATH-04, A-ATH-02, A-ATH-09), אך הלינה עצמה אינה שקטה."
+    },
+    {
+      "traveler_id": "gil",
+      "issue": "גיל ביקש/ה שקט ועומר ביקש/ה חיי לילה - רצונות מנוגדים",
+      "decision": "הרצון לשקט של גיל לא מומש",
+      "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"
+    }
+  ]
+}

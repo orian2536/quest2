@@ -14,6 +14,8 @@
 
 ![צילום מסך של הצופה](your_solution/yourProjectCode/viewer-screenshot.png)
 
+**בדיקה על תרחישים שהצוות לא ראה**: הרצתי את הצוות כמו שהוא על 2 תרחישים חדשים. x1 עבר בלי שינוי בקוד, בסבב השני; x2 חשף חור אמיתי ב-`floor.py` (לא נבדקה תקרה אישית, רק תקציב קבוצתי) שתוקן בעקבותיו. פירוט מלא, כולל לפני/אחרי, ב-[`unseen_tests/`](your_solution/yourProjectCode/unseen_tests/).
+
 פירוט מלא לכל שלב: [שלב 1](your_solution/stage1-single-agent/) · [שלב 2](your_solution/stage2-team-design/) · [שלב 3](your_solution/stage3-agents/) · [שלב 4](your_solution/stage4-travel-agent/)
 
 ---

@@ -1,0 +1,6 @@
+{"scenario_id": "x2", "title": "תרחיש בדיקה 2: התקרה האישית", "story": "התקציב הקבוצתי נדיב, אבל לאחד המטיילים יש תקרה אישית נמוכה. הטיול חייב להיות בחו\"ל.", "today": "2026-12-20", "trip": {"start_date": "2027-04-11", "end_date": "2027-04-15", "origin": "TLV", "note": "5 ימים. יציאה ביום הראשון וחזרה ביום האחרון."}, "group_budget_ils": 40000, "abroad_only": true, "currency": "ILS", "destinations_allowed": ["ETH", "ATH", "LON"], "travelers": [
+{"id": "maya", "name": "מאיה", "passport_expires": "2030-01-01", "max_steps": null, "dietary": null, "personal_budget_ils": null, "wishes": [], "notes": ""},
+{"id": "omer", "name": "עומר", "passport_expires": "2029-06-01", "max_steps": null, "dietary": "vegetarian", "personal_budget_ils": null, "wishes": [], "notes": ""},
+{"id": "tal", "name": "טל", "passport_expires": "2031-03-01", "max_steps": null, "dietary": null, "personal_budget_ils": 1800, "wishes": [], "notes": ""},
+{"id": "gil", "name": "גיל", "passport_expires": "2028-09-01", "max_steps": 6, "dietary": null, "personal_budget_ils": null, "wishes": [], "notes": ""},
+{"id": "shir", "name": "שיר", "passport_expires": "2030-07-20", "max_steps": null, "dietary": null, "personal_budget_ils": null, "wishes": [], "notes": ""}]}

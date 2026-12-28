@@ -1,0 +1,595 @@
+{
+  "scenario_id": "x2",
+  "status": "infeasible",
+  "violated_constraints": [
+    "ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי",
+    "ATH: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪)",
+    "LON: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪)"
+  ],
+  "question_for_human": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪); LON: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪). יש 3 חלופות אפשריות: אילת (ETH) ב-11420 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-14465 ₪, רק אם מגדילים את התקרה האישית של טל לפחות ל-2025 ₪; אתונה (ATH) ב-14640 ₪, רק בלי טל בטיול. איזו מהן את מעדיפה?",
+  "alternatives": [
+    {
+      "destination": "ETH",
+      "traveler_ids": [
+        "maya",
+        "omer",
+        "tal",
+        "gil",
+        "shir"
+      ],
+      "transport": [
+        {
+          "transport_id": "T-ETH-B1",
+          "date": "2027-04-11",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        },
+        {
+          "transport_id": "T-ETH-R2",
+          "date": "2027-04-15",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        }
+      ],
+      "lodging": [
+        {
+          "hotel_id": "H-ETH-3",
+          "check_in": "2027-04-11",
+          "check_out": "2027-04-15",
+          "rooms": [
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "tal",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "hotel_id": "H-ETH-2",
+          "check_in": "2027-04-11",
+          "check_out": "2027-04-15",
+          "rooms": [
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "maya",
+                "omer"
+              ]
+            },
+            {
+              "room_type": "single",
+              "traveler_ids": [
+                "gil"
+              ]
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "date": "2027-04-11",
+          "items": [
+            {
+              "activity_id": "A-ETH-04",
+              "start": "17:00",
+              "end": "19:00",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-12",
+          "items": [
+            {
+              "activity_id": "A-ETH-06",
+              "start": "13:00",
+              "end": "14:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-13",
+          "items": [
+            {
+              "activity_id": "A-ETH-10",
+              "start": "21:00",
+              "end": "23:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-14",
+          "items": [
+            {
+              "activity_id": "A-ETH-07",
+              "start": "20:30",
+              "end": "23:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-15",
+          "items": [
+            {
+              "activity_id": "A-ETH-08",
+              "start": "10:00",
+              "end": "12:00",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        }
+      ],
+      "documents": [],
+      "budget": {
+        "total": 11420,
+        "by_category": {
+          "transport": 2000,
+          "lodging": 6320,
+          "activities": 3100,
+          "documents": 0,
+          "local_transport": 0
+        },
+        "per_traveler": {
+          "maya": 2420,
+          "omer": 2420,
+          "tal": 1780,
+          "gil": 3020,
+          "shir": 1780
+        }
+      },
+      "tradeoffs": [],
+      "relaxes": [
+        "abroad_only"
+      ]
+    },
+    {
+      "destination": "ATH",
+      "traveler_ids": [
+        "maya",
+        "omer",
+        "tal",
+        "gil",
+        "shir"
+      ],
+      "transport": [
+        {
+          "transport_id": "T-ATH-F1",
+          "date": "2027-04-11",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "tal",
+            "gil",
+            "shir"
+          ]
+        },
+        {
+          "transport_id": "T-ATH-R1",
+          "date": "2027-04-15",
+          "traveler_ids": [
+            "tal"
+          ]
+        },
+        {
+          "transport_id": "T-ATH-R2",
+          "date": "2027-04-15",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "gil",
+            "shir"
+          ]
+        }
+      ],
+      "lodging": [
+        {
+          "hotel_id": "H-ATH-3",
+          "check_in": "2027-04-11",
+          "check_out": "2027-04-15",
+          "rooms": [
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "tal",
+                "maya"
+              ]
+            },
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "omer",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "hotel_id": "H-ATH-2",
+          "check_in": "2027-04-11",
+          "check_out": "2027-04-15",
+          "rooms": [
+            {
+              "room_type": "single",
+              "traveler_ids": [
+                "gil"
+              ]
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "date": "2027-04-11",
+          "items": [
+            {
+              "activity_id": "A-ATH-03",
+              "start": "11:00",
+              "end": "13:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "shir"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-06",
+              "start": "14:00",
+              "end": "15:30",
+              "traveler_ids": [
+                "gil",
+                "maya",
+                "omer",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-12",
+          "items": [
+            {
+              "activity_id": "A-ATH-03",
+              "start": "10:00",
+              "end": "12:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "shir"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-10",
+              "start": "19:00",
+              "end": "20:30",
+              "traveler_ids": [
+                "gil",
+                "maya",
+                "omer",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-13",
+          "items": [
+            {
+              "activity_id": "A-ATH-02",
+              "start": "10:00",
+              "end": "12:00",
+              "traveler_ids": [
+                "gil",
+                "maya",
+                "omer",
+                "shir"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-03",
+              "start": "13:00",
+              "end": "15:30",
+              "traveler_ids": [
+                "tal",
+                "maya",
+                "omer",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-14",
+          "items": [
+            {
+              "activity_id": "A-ATH-03",
+              "start": "10:00",
+              "end": "12:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "tal",
+                "shir"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-06",
+              "start": "13:00",
+              "end": "14:30",
+              "traveler_ids": [
+                "gil",
+                "maya",
+                "omer",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-15",
+          "items": [
+            {
+              "activity_id": "A-ATH-06",
+              "start": "12:00",
+              "end": "13:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        }
+      ],
+      "documents": [],
+      "budget": {
+        "total": 14465,
+        "by_category": {
+          "transport": 6700,
+          "lodging": 4080,
+          "activities": 3060,
+          "documents": 0,
+          "local_transport": 625
+        },
+        "per_traveler": {
+          "maya": 2840,
+          "omer": 2840,
+          "tal": 2025,
+          "gil": 3920,
+          "shir": 2840
+        }
+      },
+      "tradeoffs": [],
+      "relaxes": [
+        "budget"
+      ]
+    },
+    {
+      "destination": "ATH",
+      "traveler_ids": [
+        "maya",
+        "omer",
+        "gil",
+        "shir"
+      ],
+      "transport": [
+        {
+          "transport_id": "T-ATH-F1",
+          "date": "2027-04-11",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "gil",
+            "shir"
+          ]
+        },
+        {
+          "transport_id": "T-ATH-R2",
+          "date": "2027-04-15",
+          "traveler_ids": [
+            "maya",
+            "omer",
+            "gil",
+            "shir"
+          ]
+        }
+      ],
+      "lodging": [
+        {
+          "hotel_id": "H-ATH-2",
+          "check_in": "2027-04-11",
+          "check_out": "2027-04-15",
+          "rooms": [
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "maya",
+                "shir"
+              ]
+            },
+            {
+              "room_type": "double",
+              "traveler_ids": [
+                "omer",
+                "gil"
+              ]
+            }
+          ]
+        }
+      ],
+      "days": [
+        {
+          "date": "2027-04-11",
+          "items": [
+            {
+              "activity_id": "A-ATH-06",
+              "start": "12:30",
+              "end": "14:00",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-12",
+          "items": [
+            {
+              "activity_id": "A-ATH-10",
+              "start": "18:00",
+              "end": "19:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-08",
+              "start": "20:30",
+              "end": "23:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-13",
+          "items": [
+            {
+              "activity_id": "A-ATH-02",
+              "start": "10:00",
+              "end": "12:00",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            },
+            {
+              "activity_id": "A-ATH-06",
+              "start": "13:00",
+              "end": "14:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-14",
+          "items": [
+            {
+              "activity_id": "A-ATH-10",
+              "start": "19:00",
+              "end": "20:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2027-04-15",
+          "items": [
+            {
+              "activity_id": "A-ATH-06",
+              "start": "12:00",
+              "end": "13:30",
+              "traveler_ids": [
+                "maya",
+                "omer",
+                "gil",
+                "shir"
+              ]
+            }
+          ]
+        }
+      ],
+      "documents": [],
+      "budget": {
+        "total": 14640,
+        "by_category": {
+          "transport": 5400,
+          "lodging": 4480,
+          "activities": 4260,
+          "documents": 0,
+          "local_transport": 500
+        },
+        "per_traveler": {
+          "maya": 3660,
+          "omer": 3660,
+          "gil": 3660,
+          "shir": 3660
+        }
+      },
+      "tradeoffs": [],
+      "relaxes": [
+        "everyone_travels"
+      ],
+      "excluded_traveler_id": "tal"
+    }
+  ]
+}
