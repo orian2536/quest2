@@ -11,7 +11,7 @@
   ],
   "transport": [
     {
-      "transport_id": "T-ETH-F1",
+      "transport_id": "T-ETH-B1",
       "date": "2027-03-11",
       "traveler_ids": [
         "noa",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "transport_id": "T-ETH-R1",
+      "transport_id": "T-ETH-B2",
       "date": "2027-03-15",
       "traveler_ids": [
         "noa",
@@ -40,23 +40,23 @@
       "check_out": "2027-03-15",
       "rooms": [
         {
+          "room_type": "double",
+          "traveler_ids": [
+            "noa",
+            "dana"
+          ]
+        },
+        {
+          "room_type": "double",
+          "traveler_ids": [
+            "ran",
+            "itai"
+          ]
+        },
+        {
           "room_type": "single",
           "traveler_ids": [
-            "noa"
-          ]
-        },
-        {
-          "room_type": "double",
-          "traveler_ids": [
-            "dana",
             "yael"
-          ]
-        },
-        {
-          "room_type": "double",
-          "traveler_ids": [
-            "itai",
-            "ran"
           ]
         }
       ]
@@ -67,9 +67,9 @@
       "date": "2027-03-11",
       "items": [
         {
-          "activity_id": "A-ETH-06",
-          "start": "12:30",
-          "end": "14:00",
+          "activity_id": "A-ETH-08",
+          "start": "14:00",
+          "end": "16:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -79,9 +79,9 @@
           ]
         },
         {
-          "activity_id": "A-ETH-04",
-          "start": "17:00",
-          "end": "19:00",
+          "activity_id": "A-ETH-06",
+          "start": "18:30",
+          "end": "20:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -95,8 +95,7 @@
           "start": "20:30",
           "end": "23:30",
           "traveler_ids": [
-            "itai",
-            "yael"
+            "itai"
           ]
         }
       ]
@@ -105,9 +104,21 @@
       "date": "2027-03-12",
       "items": [
         {
-          "activity_id": "A-ETH-08",
-          "start": "11:00",
+          "activity_id": "A-ETH-02",
+          "start": "08:00",
           "end": "13:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-06",
+          "start": "13:30",
+          "end": "15:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -134,12 +145,11 @@
           ]
         },
         {
-          "activity_id": "A-ETH-07",
-          "start": "20:30",
+          "activity_id": "A-ETH-10",
+          "start": "21:00",
           "end": "23:30",
           "traveler_ids": [
-            "itai",
-            "yael"
+            "itai"
           ]
         }
       ]
@@ -148,9 +158,21 @@
       "date": "2027-03-14",
       "items": [
         {
-          "activity_id": "A-ETH-02",
-          "start": "08:00",
-          "end": "13:00",
+          "activity_id": "A-ETH-04",
+          "start": "17:00",
+          "end": "19:00",
+          "traveler_ids": [
+            "noa",
+            "dana",
+            "itai",
+            "ran",
+            "yael"
+          ]
+        },
+        {
+          "activity_id": "A-ETH-06",
+          "start": "19:30",
+          "end": "21:00",
           "traveler_ids": [
             "noa",
             "dana",
@@ -168,20 +190,14 @@
   ],
   "documents": [],
   "budget": {
-    "total": 16185,
+    "total": 15825,
     "by_category": {
-      "transport": 2800,
+      "transport": 1200,
       "lodging": 9600,
-      "activities": 3785,
-      "local_transport": 0,
-      "documents": 0
+      "activities": 5025,
+      "documents": 0,
+      "local_transport": 0
     }
   },
-  "tradeoffs": [
-    {
-      "issue": "ההצעה ליעד ATH נפסלה בבדיקת נגישות/אילוצים אישיים",
-      "decision": "נבחר היעד ETH במקום",
-      "reason": "dana: סיור רגלי בפלאקה ובמונסטיראקי (2027-03-11): יש 14 מדרגות, והמקסימום של דנה הוא 10.; dana: מקדש פוסידון בסאוניון (2027-03-13): יש 34 מדרגות, והמקסימום של דנה הוא 10.; yael: כלל שנגן ליעד ATH (כל הטיול): הדרכון חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות. הדרכון של יעל פג ב-2027-05-20."
-    }
-  ]
+  "tradeoffs": []
 }

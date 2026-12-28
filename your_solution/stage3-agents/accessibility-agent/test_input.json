@@ -1,6 +1,6 @@
 {
   "proposal": {
-    "destination": "ETH",
+    "destination": "ATH",
     "traveler_ids": [
       "noa",
       "dana",
@@ -10,7 +10,7 @@
     ],
     "transport": [
       {
-        "transport_id": "T-ETH-F1",
+        "transport_id": "T-ATH-F1",
         "date": "2027-03-21",
         "traveler_ids": [
           "noa",
@@ -21,7 +21,7 @@
         ]
       },
       {
-        "transport_id": "T-ETH-R2",
+        "transport_id": "T-ATH-R2",
         "date": "2027-03-25",
         "traveler_ids": [
           "noa",
@@ -34,21 +34,15 @@
     ],
     "lodging": [
       {
-        "hotel_id": "H-ETH-1",
+        "hotel_id": "H-ATH-2",
         "check_in": "2027-03-21",
         "check_out": "2027-03-25",
         "rooms": [
           {
-            "room_type": "single",
-            "traveler_ids": [
-              "noa"
-            ]
-          },
-          {
             "room_type": "double",
             "traveler_ids": [
-              "dana",
-              "yael"
+              "noa",
+              "dana"
             ]
           },
           {
@@ -56,6 +50,12 @@
             "traveler_ids": [
               "itai",
               "ran"
+            ]
+          },
+          {
+            "room_type": "single",
+            "traveler_ids": [
+              "yael"
             ]
           }
         ]
@@ -66,9 +66,9 @@
         "date": "2027-03-21",
         "items": [
           {
-            "activity_id": "A-ETH-01",
-            "start": "09:30",
-            "end": "12:30",
+            "activity_id": "A-ATH-04",
+            "start": "11:30",
+            "end": "13:30",
             "traveler_ids": [
               "noa",
               "dana",
@@ -78,9 +78,9 @@
             ]
           },
           {
-            "activity_id": "A-ETH-06",
-            "start": "13:00",
-            "end": "14:30",
+            "activity_id": "A-ATH-06",
+            "start": "14:00",
+            "end": "15:30",
             "traveler_ids": [
               "noa",
               "dana",
@@ -90,23 +90,15 @@
             ]
           },
           {
-            "activity_id": "A-ETH-04",
-            "start": "17:00",
-            "end": "19:00",
-            "traveler_ids": [
-              "noa",
-              "dana",
-              "itai",
-              "ran",
-              "yael"
-            ]
-          },
-          {
-            "activity_id": "A-ETH-07",
+            "activity_id": "A-ATH-08",
             "start": "20:30",
             "end": "23:30",
             "traveler_ids": [
-              "itai"
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
             ]
           }
         ]
@@ -115,8 +107,8 @@
         "date": "2027-03-22",
         "items": [
           {
-            "activity_id": "A-ETH-02",
-            "start": "08:00",
+            "activity_id": "A-ATH-09",
+            "start": "11:00",
             "end": "13:00",
             "traveler_ids": [
               "noa",
@@ -127,35 +119,15 @@
             ]
           },
           {
-            "activity_id": "A-ETH-08",
-            "start": "14:30",
-            "end": "16:30",
+            "activity_id": "A-ATH-10",
+            "start": "19:00",
+            "end": "20:30",
             "traveler_ids": [
               "noa",
               "dana",
               "itai",
               "ran",
               "yael"
-            ]
-          },
-          {
-            "activity_id": "A-ETH-06",
-            "start": "18:30",
-            "end": "20:00",
-            "traveler_ids": [
-              "noa",
-              "dana",
-              "itai",
-              "ran",
-              "yael"
-            ]
-          },
-          {
-            "activity_id": "A-ETH-10",
-            "start": "21:00",
-            "end": "23:30",
-            "traveler_ids": [
-              "itai"
             ]
           }
         ]
@@ -164,44 +136,7 @@
         "date": "2027-03-23",
         "items": [
           {
-            "activity_id": "A-ETH-01",
-            "start": "09:00",
-            "end": "12:00",
-            "traveler_ids": [
-              "noa",
-              "dana",
-              "itai",
-              "ran",
-              "yael"
-            ]
-          },
-          {
-            "activity_id": "A-ETH-06",
-            "start": "13:00",
-            "end": "14:30",
-            "traveler_ids": [
-              "noa",
-              "dana",
-              "itai",
-              "ran",
-              "yael"
-            ]
-          },
-          {
-            "activity_id": "A-ETH-07",
-            "start": "20:30",
-            "end": "23:30",
-            "traveler_ids": [
-              "itai"
-            ]
-          }
-        ]
-      },
-      {
-        "date": "2027-03-24",
-        "items": [
-          {
-            "activity_id": "A-ETH-08",
+            "activity_id": "A-ATH-02",
             "start": "10:00",
             "end": "12:00",
             "traveler_ids": [
@@ -213,7 +148,7 @@
             ]
           },
           {
-            "activity_id": "A-ETH-06",
+            "activity_id": "A-ATH-06",
             "start": "13:00",
             "end": "14:30",
             "traveler_ids": [
@@ -225,9 +160,9 @@
             ]
           },
           {
-            "activity_id": "A-ETH-04",
-            "start": "17:00",
-            "end": "19:00",
+            "activity_id": "A-ATH-08",
+            "start": "20:30",
+            "end": "23:30",
             "traveler_ids": [
               "noa",
               "dana",
@@ -235,13 +170,41 @@
               "ran",
               "yael"
             ]
+          }
+        ]
+      },
+      {
+        "date": "2027-03-24",
+        "items": [
+          {
+            "activity_id": "A-ATH-05",
+            "start": "09:00",
+            "end": "14:00",
+            "traveler_ids": [
+              "noa",
+              "itai",
+              "ran",
+              "yael"
+            ]
           },
           {
-            "activity_id": "A-ETH-10",
-            "start": "21:00",
-            "end": "23:30",
+            "activity_id": "A-ATH-09",
+            "start": "11:00",
+            "end": "13:00",
             "traveler_ids": [
-              "itai"
+              "dana"
+            ]
+          },
+          {
+            "activity_id": "A-ATH-10",
+            "start": "19:00",
+            "end": "20:30",
+            "traveler_ids": [
+              "noa",
+              "dana",
+              "itai",
+              "ran",
+              "yael"
             ]
           }
         ]
@@ -250,8 +213,8 @@
         "date": "2027-03-25",
         "items": [
           {
-            "activity_id": "A-ETH-01",
-            "start": "09:00",
+            "activity_id": "A-ATH-04",
+            "start": "10:00",
             "end": "12:00",
             "traveler_ids": [
               "noa",
@@ -262,7 +225,7 @@
             ]
           },
           {
-            "activity_id": "A-ETH-06",
+            "activity_id": "A-ATH-06",
             "start": "13:00",
             "end": "14:30",
             "traveler_ids": [
@@ -276,7 +239,7 @@
         ]
       }
     ],
-    "notes_for_other_agents": "כל הרצונות שולבו: שקט וטבע לנועה (מלון שקט, שנורקלינג, ג'יפים, ספא, שייט), וחיי לילה לאיתי (פעילויות ערב לו בלבד). טיול הג'יפים מוגדר בנתונים כלא שקט. נועה בחדר יחיד. יש לאמת תקציב כולל ותקציב אישי של רן, וכן מגבלת המדרגות של דנה."
+    "notes_for_other_agents": "רצונות: טבע (ליקבטוס, סוניון), שקט (חמאם, מוזיאון, ליקבטוס) וחיי לילה (ברים בגזי) שולבו. הרצון לשקט של נועה מולא רק חלקית: המלון שנבחר אינו מוגדר שקט. סוניון (34 מדרגות) הוקצה בלי דנה, ובזמן הזה היא בחמאם. ארוחות משותפות נבחרו במקומות שמסומנים כמתאימים לצמחונים."
   },
   "travelers": [
     {
@@ -343,28 +306,51 @@
   },
   "hotels": [
     {
-      "id": "H-ETH-1",
-      "city": "ETH",
-      "name": "מלון \"ים סוף\" - ריזורט שקט על החוף",
+      "id": "H-ATH-2",
+      "city": "ATH",
+      "name": "מלון \"מטרופוליס\" עם מעלית",
       "stars": 4,
-      "steps": 0,
-      "elevator": false,
-      "quiet": true,
+      "steps": 3,
+      "elevator": true,
+      "quiet": false,
       "room_price_per_night": {
-        "single": 600,
-        "double": 900
+        "single": 420,
+        "double": 560
       },
-      "notes": "חדרי קומת קרקע, רחוק מהטיילת"
+      "notes": "במרכז, כניסה במפלס הרחוב"
     }
   ],
   "activities": [
     {
-      "id": "A-ETH-01",
-      "city": "ETH",
-      "name": "שנורקלינג בשמורת חוף האלמוגים",
+      "id": "A-ATH-02",
+      "city": "ATH",
+      "name": "מוזיאון האקרופוליס",
+      "category": "culture",
+      "price_pp": 85,
+      "duration_min": 120,
+      "days": [
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "open": "09:00",
+      "close": "17:00",
+      "hours_override": {},
+      "steps": 0,
+      "quiet": true,
+      "vegetarian_ok": null,
+      "notes": "סגור בימי שני"
+    },
+    {
+      "id": "A-ATH-04",
+      "city": "ATH",
+      "name": "הר ליקבטוס (רכבל)",
       "category": "nature",
-      "price_pp": 45,
-      "duration_min": 180,
+      "price_pp": 60,
+      "duration_min": 120,
       "days": [
         "sun",
         "mon",
@@ -374,20 +360,20 @@
         "fri",
         "sat"
       ],
-      "open": "08:30",
-      "close": "17:00",
+      "open": "09:00",
+      "close": "22:00",
       "hours_override": {},
       "steps": 8,
       "quiet": true,
       "vegetarian_ok": null,
-      "notes": "פתוח גם בשבת"
+      "notes": ""
     },
     {
-      "id": "A-ETH-02",
-      "city": "ETH",
-      "name": "טיול ג'יפים בהרי אילת",
+      "id": "A-ATH-05",
+      "city": "ATH",
+      "name": "מקדש פוסידון בסאוניון",
       "category": "nature",
-      "price_pp": 220,
+      "price_pp": 170,
       "duration_min": 300,
       "days": [
         "sun",
@@ -395,50 +381,23 @@
         "tue",
         "wed",
         "thu",
-        "fri"
+        "fri",
+        "sat"
       ],
-      "open": "08:00",
-      "close": "17:00",
-      "hours_override": {
-        "fri": [
-          "08:00",
-          "14:00"
-        ]
-      },
-      "steps": 2,
+      "open": "09:00",
+      "close": "18:00",
+      "hours_override": {},
+      "steps": 34,
       "quiet": false,
       "vegetarian_ok": null,
-      "notes": "יציאה אחת ביום, 08:00"
+      "notes": "סיור ממוקד, טיפוס לראש הגבעה"
     },
     {
-      "id": "A-ETH-04",
-      "city": "ETH",
-      "name": "שייט שקיעה בים סוף",
-      "category": "relax",
-      "price_pp": 120,
-      "duration_min": 120,
-      "days": [
-        "sun",
-        "mon",
-        "tue",
-        "wed",
-        "thu",
-        "fri"
-      ],
-      "open": "17:00",
-      "close": "19:00",
-      "hours_override": {},
-      "steps": 6,
-      "quiet": true,
-      "vegetarian_ok": null,
-      "notes": ""
-    },
-    {
-      "id": "A-ETH-06",
-      "city": "ETH",
-      "name": "מסעדה צמחונית \"הפרדס\"",
+      "id": "A-ATH-06",
+      "city": "ATH",
+      "name": "טברנה \"פלאקה\"",
       "category": "food",
-      "price_pp": 140,
+      "price_pp": 160,
       "duration_min": 90,
       "days": [
         "sun",
@@ -446,27 +405,23 @@
         "tue",
         "wed",
         "thu",
-        "fri"
+        "fri",
+        "sat"
       ],
       "open": "12:00",
-      "close": "22:00",
-      "hours_override": {
-        "fri": [
-          "12:00",
-          "15:00"
-        ]
-      },
-      "steps": 0,
+      "close": "23:00",
+      "hours_override": {},
+      "steps": 5,
       "quiet": false,
       "vegetarian_ok": true,
-      "notes": "סגורה בשבת"
+      "notes": ""
     },
     {
-      "id": "A-ETH-07",
-      "city": "ETH",
-      "name": "בר ומועדון \"אלמוג\"",
+      "id": "A-ATH-08",
+      "city": "ATH",
+      "name": "ברים בגזי",
       "category": "nightlife",
-      "price_pp": 90,
+      "price_pp": 100,
       "duration_min": 180,
       "days": [
         "sun",
@@ -483,43 +438,15 @@
       "steps": 0,
       "quiet": false,
       "vegetarian_ok": null,
-      "notes": "פתוח גם בשבת בערב"
-    },
-    {
-      "id": "A-ETH-08",
-      "city": "ETH",
-      "name": "ספא ובריכת מים מינרליים",
-      "category": "relax",
-      "price_pp": 160,
-      "duration_min": 120,
-      "days": [
-        "sun",
-        "mon",
-        "tue",
-        "wed",
-        "thu",
-        "fri"
-      ],
-      "open": "10:00",
-      "close": "18:00",
-      "hours_override": {
-        "fri": [
-          "10:00",
-          "14:00"
-        ]
-      },
-      "steps": 0,
-      "quiet": true,
-      "vegetarian_ok": null,
       "notes": ""
     },
     {
-      "id": "A-ETH-10",
-      "city": "ETH",
-      "name": "ברים בטיילת - ערב קוקטיילים",
-      "category": "nightlife",
-      "price_pp": 110,
-      "duration_min": 150,
+      "id": "A-ATH-09",
+      "city": "ATH",
+      "name": "חמאם היסטורי וספא",
+      "category": "relax",
+      "price_pp": 140,
+      "duration_min": 120,
       "days": [
         "sun",
         "mon",
@@ -529,13 +456,37 @@
         "fri",
         "sat"
       ],
-      "open": "21:00",
-      "close": "23:30",
+      "open": "10:00",
+      "close": "19:00",
       "hours_override": {},
-      "steps": 2,
-      "quiet": false,
+      "steps": 9,
+      "quiet": true,
       "vegetarian_ok": null,
       "notes": ""
+    },
+    {
+      "id": "A-ATH-10",
+      "city": "ATH",
+      "name": "ארוחת גג עם נוף לאקרופוליס",
+      "category": "food",
+      "price_pp": 200,
+      "duration_min": 90,
+      "days": [
+        "sun",
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat"
+      ],
+      "open": "18:00",
+      "close": "23:00",
+      "hours_override": {},
+      "steps": 0,
+      "quiet": false,
+      "vegetarian_ok": true,
+      "notes": "יש מעלית"
     }
   ],
   "rules": {

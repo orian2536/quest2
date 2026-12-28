@@ -10,16 +10,10 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 
 DEFAULT_MODEL = "sonnet"
 MAX_BUDGET_USD = "0.5"
-
-# Tools the agents never need: they only read the text we give them and
-# return JSON. Disabling tools keeps calls cheap, fast and side-effect free.
-DISALLOWED_TOOLS = (
-    "Bash PowerShell Read Write Edit Glob Grep WebSearch WebFetch "
-    "NotebookEdit Agent Task TodoWrite BashOutput KillShell SlashCommand"
-).split()
 
 
 def _find_claude_exe():
@@ -56,7 +50,14 @@ class AgentCallError(RuntimeError):
 
 def call_agent(system_prompt, user_message, json_schema=None, model=DEFAULT_MODEL):
     """Calls Claude Code headless with a custom system prompt and returns
-    (result_text, meta) where meta has cost/usage info for logging."""
+    (result_text, meta) where meta has cost/usage info for logging.
+
+    The agent only ever reads the text we give it and returns JSON, so it
+    gets zero built-in tools (`--tools ""` - a strict allow-list of
+    nothing, immune to any tool added in a future CLI version, unlike an
+    explicit deny-list) and runs with its cwd set to a fresh, empty
+    temporary directory outside the repo - so even if something did try to
+    read or write a file by relative path, there is nothing there to find."""
     cmd = [
         CLAUDE_EXE,
         "-p",
@@ -69,15 +70,17 @@ def call_agent(system_prompt, user_message, json_schema=None, model=DEFAULT_MODE
         model,
         "--max-budget-usd",
         MAX_BUDGET_USD,
-        "--disallowedTools",
-        *DISALLOWED_TOOLS,
+        "--tools",
+        "",
     ]
     if json_schema is not None:
         cmd += ["--json-schema", json.dumps(json_schema, ensure_ascii=False)]
 
-    proc = subprocess.run(
-        cmd, capture_output=True, text=True, encoding="utf-8", timeout=180
-    )
+    with tempfile.TemporaryDirectory(prefix="trip-agent-") as empty_dir:
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", timeout=180,
+            cwd=empty_dir,
+        )
     if proc.returncode != 0:
         raise AgentCallError(f"claude exited {proc.returncode}: {proc.stderr or proc.stdout}")
     try:

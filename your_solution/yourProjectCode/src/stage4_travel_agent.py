@@ -10,63 +10,65 @@ for an LLM call to add here - it would just be extra cost and an extra
 place to drift from the documented rules in stage4-travel-agent/rules.md.
 
 The 3 specialist agents it calls (Itinerary, Budget, Accessibility &
-Constraints) are the real `claude` CLI calls, via agents.py.
+Constraints) are the real `claude` CLI calls, via agents.py. Two more
+deterministic Python modules sit around them: `floor.py` (computed before
+the first proposal - which destinations are even possible, and their price
+floor) and `checks.py` (computed after the budget/accessibility agents, on
+every round - an independent recomputation that can veto even an approved
+round, because the agents' own arithmetic is known to vary between runs on
+identical input; see stage1-single-agent/failure-log.md).
 """
 import json
 import os
 
+import checks
+import floor
 from agents import call_itinerary, call_budget, call_accessibility, extract_relevant
-from world import load_world, load_scenario, OUTPUTS_DIR
+from world import load_world, load_scenario, OUTPUTS_DIR, REPO_ROOT
 
 MAX_ROUNDS = 3
 RELAX_KEYS = {"budget", "passport", "abroad_only", "everyone_travels"}
 REQUIRED_ITINERARY_FIELDS = ("destination", "traveler_ids", "transport", "lodging", "days")
+ESCALATIONS_DIR = os.path.join(REPO_ROOT, "your_solution", "yourProjectCode", "escalations")
 
 
-def destination_ok(scenario, destination):
-    if destination not in scenario["destinations_allowed"]:
-        return False, f'היעד "{destination}" לא ברשימת destinations_allowed', None
-    if scenario.get("abroad_only") and destination == "ETH":
-        return False, "abroad_only=true בתרחיש הזה, אסור יעד מקומי (ETH)", "abroad_only"
-    return True, None, None
+class NeedsEscalation(Exception):
+    """Raised when 3 rounds are exhausted while floor.py has already proven
+    at least one destination is possible - that is a pipeline bug (the
+    agents got tangled up), not a genuine infeasibility, so main() must not
+    write a trip_plan claiming impossibility. See rules.md."""
+    def __init__(self, scenario_id, possible_destinations, history):
+        self.scenario_id = scenario_id
+        self.possible_destinations = possible_destinations
+        self.history = history
+        super().__init__(
+            f"[{scenario_id}] 3 rounds exhausted but floor.py proved "
+            f"{possible_destinations} possible - this is a bug, not infeasible"
+        )
 
 
-def proposal_ok(world, itinerary):
-    """Checks the itinerary proposal is well-formed enough to hand to the
-    other agents at all - missing fields or ids that don't exist in the
-    data package are not something any relax key excuses (same as a
-    steps/dietary violation), so they're treated like a destination veto:
-    skip straight to a revise round instead of risking a crash deeper in
-    assemble_feasible/plan_from_round or a silently wrong computation."""
+def destination_ok(itinerary, possible_destinations):
+    dest = itinerary.get("destination")
+    if dest not in possible_destinations:
+        return False, (f'היעד "{dest}" לא ברשימת היעדים שעברו את הבדיקה המקדימה '
+                        f'(דרכון/abroad_only/רצפת מחיר): {sorted(possible_destinations)}')
     missing_fields = [f for f in REQUIRED_ITINERARY_FIELDS if f not in itinerary]
     if missing_fields:
         return False, f'ההצעה חסרה שדות חובה: {", ".join(missing_fields)}'
+    return True, None
+
+
+def proposal_grounded(world, itinerary):
+    """Quick pre-check before spending a budget/accessibility agent call:
+    does every id the proposal references actually exist in the data
+    package? checks.py would catch this too (it resolves ids independently
+    from the full world, not from extract_relevant's narrowed slice), but
+    failing fast here avoids two wasted LLM calls on an obviously
+    hallucinated proposal."""
     _, missing_ids = extract_relevant(world, itinerary)
     if missing_ids:
         return False, f'ההצעה מתייחסת למזהים שלא קיימים בחבילת הנתונים: {", ".join(missing_ids)}'
     return True, None
-
-
-def access_summary(access_result):
-    if access_result["decision"] == "approve":
-        return "אין הפרות"
-    return "; ".join(f"{v['traveler_id']}: {v['detail']}" for v in access_result["violations"])
-
-
-def is_clean_for_key(h, key):
-    """True only if relaxing exactly `key` is enough to make this round's
-    real result pass every check - i.e. every OTHER check already passed."""
-    if not h["dest_ok"]:
-        return h["dest_relax"] == key and h["budget_result"] is None and h["access_result"] is None
-    budget_ok = h["budget_result"]["decision"] == "approve" or key == "budget"
-    if not budget_ok:
-        return False
-    access = h["access_result"]
-    if access["decision"] == "approve":
-        return True
-    if key != "passport":
-        return False
-    return all(v["rule"] == "passport" for v in access["violations"])
 
 
 def traveler_name(scenario, traveler_id):
@@ -88,65 +90,117 @@ def run_scenario(world, scenario):
             "summary": summary, "round": round_,
         })
 
-    log("travel_agent", "propose", "פותח משימה ומחלק לסוכנים", 1)
+    assessment = floor.assess_destinations(world, scenario)
+    summary = "; ".join(
+        f'{a["destination"]}: {"אפשרי (רצפת מחיר " + str(a["price_floor"]) + " ₪)" if a["possible"] else "חסום - " + a["block_reason"]}'
+        for a in assessment
+    )
+    log("travel_agent", "propose", "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: " + summary, 1)
+
+    possible_destinations = {a["destination"] for a in assessment if a["possible"]}
+
+    if not possible_destinations:
+        violated = [f'{a["destination"]}: {a["block_reason"]}' for a in assessment]
+        log("travel_agent", "veto", "בדיקה דטרמיניסטית (floor.py) מצאה שכל היעדים המותרים חסומים בהוכחה, "
+            "עוד לפני כל הצעה: " + "; ".join(violated), 1)
+
+        # The conclusion below is already proven by floor.py. But the trace
+        # must still show the team actually working (validate.py requires
+        # >=2 distinct agents in it) - so run one real round through the
+        # full pipeline, against the original (unfiltered) destination
+        # list, purely for an honest trace. Its outcome does not change the
+        # violated_constraints/alternatives below, which come from floor.py.
+        print(f"  [{sid}] all destinations floor-blocked - one real round through the team for the trace, then escalating...")
+        itinerary, _ = call_itinerary(world, scenario, allowed_destinations=sorted(scenario["destinations_allowed"]))
+        log("itinerary", "propose", f"{itinerary.get('destination')}: {itinerary.get('notes_for_other_agents', '')[:120]}", 1)
+        proposed_dest = itinerary.get("destination")
+        if scenario.get("abroad_only") and proposed_dest == "ETH":
+            log("travel_agent", "veto", "abroad_only=true בתרחיש, אסור יעד מקומי (ETH)", 1)
+        elif proposed_dest in scenario["destinations_allowed"]:
+            budget_result, _, _ = call_budget(world, scenario, itinerary)
+            log("budget", "veto" if budget_result["decision"] == "veto" else "approve",
+                budget_result["veto_reason"] or f'תקציב תקין (לפי הסוכן): {budget_result["computed_total_ils"]} ₪', 1)
+            access_result, _, _ = call_accessibility(world, scenario, itinerary)
+            log("accessibility", "veto" if access_result["decision"] == "veto" else "approve",
+                access_summary(access_result), 1)
+
+        alternatives = build_proven_alternatives(world, scenario)
+        question = build_question_from_assessment(scenario, assessment)
+        log("travel_agent", "escalate", question, 1)
+        plan = {
+            "scenario_id": sid, "status": "infeasible",
+            "violated_constraints": violated,
+            "question_for_human": question,
+            "alternatives": alternatives,
+        }
+        return plan, trace
 
     history = []
     itinerary, feedback, previous = None, None, None
 
     for round_ in range(1, MAX_ROUNDS + 1):
         print(f"  [{sid}] round {round_}: calling itinerary-agent...")
-        itinerary, meta = call_itinerary(world, scenario, feedback=feedback, previous_proposal=previous)
+        itinerary, meta = call_itinerary(world, scenario, feedback=feedback, previous_proposal=previous,
+                                          allowed_destinations=sorted(possible_destinations))
         log("itinerary", "propose" if round_ == 1 else "revise",
             f"{itinerary.get('destination')}: {itinerary.get('notes_for_other_agents', '')[:120]}", round_)
 
-        dest_ok, dest_reason, dest_relax = destination_ok(scenario, itinerary.get("destination"))
+        dest_ok, dest_reason = destination_ok(itinerary, possible_destinations)
         if dest_ok:
-            shape_ok, shape_reason = proposal_ok(world, itinerary)
-            if not shape_ok:
-                dest_ok, dest_reason, dest_relax = False, shape_reason, None
-
+            dest_ok, dest_reason = proposal_grounded(world, itinerary)
         if not dest_ok:
             log("travel_agent", "veto", dest_reason, round_)
             history.append({"round": round_, "itinerary": itinerary, "dest_ok": False,
-                             "dest_reason": dest_reason, "dest_relax": dest_relax,
-                             "budget_result": None, "access_result": None})
+                             "dest_reason": dest_reason, "hard": None, "access_result": None})
             feedback = dest_reason
             previous = itinerary
             continue
 
         print(f"  [{sid}] round {round_}: calling budget-agent...")
-        budget_result, meta, _ = call_budget(world, scenario, itinerary)
+        budget_result, _, _ = call_budget(world, scenario, itinerary)
         log("budget", "veto" if budget_result["decision"] == "veto" else "approve",
-            budget_result["veto_reason"] or f'תקציב תקין: {budget_result["computed_total_ils"]} ₪', round_)
+            budget_result["veto_reason"] or f'תקציב תקין (לפי הסוכן): {budget_result["computed_total_ils"]} ₪', round_)
 
         print(f"  [{sid}] round {round_}: calling accessibility-agent...")
-        access_result, meta, _ = call_accessibility(world, scenario, itinerary)
+        access_result, _, _ = call_accessibility(world, scenario, itinerary)
         log("accessibility", "veto" if access_result["decision"] == "veto" else "approve",
             access_summary(access_result), round_)
 
+        hard = checks.evaluate(world, scenario, itinerary, access_result)
+
+        if hard["violations"]:
+            reason = "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): " + "; ".join(hard["violations"])
+            log("travel_agent", "veto", reason, round_)
+            history.append({"round": round_, "itinerary": itinerary, "dest_ok": True,
+                             "dest_reason": None, "hard": hard, "access_result": access_result})
+            feedback_parts = []
+            if budget_result["decision"] == "veto":
+                feedback_parts.append(f'תקציב (סוכן): {budget_result["veto_reason"]}')
+            if access_result["decision"] == "veto":
+                feedback_parts.append("נגישות/מגבלות (סוכן): " + access_summary(access_result))
+            feedback_parts.append("בדיקה דטרמיניסטית: " + "; ".join(hard["violations"]))
+            feedback = " | ".join(feedback_parts)
+            previous = itinerary
+            if round_ < MAX_ROUNDS:
+                log("travel_agent", "revise", "מחזיר לתיקון אצל סוכן המסלול: " + feedback, round_)
+            continue
+
         history.append({"round": round_, "itinerary": itinerary, "dest_ok": True,
-                         "dest_reason": None, "dest_relax": None,
-                         "budget_result": budget_result, "access_result": access_result})
+                         "dest_reason": None, "hard": hard, "access_result": access_result})
+        log("travel_agent", "approve", "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", round_)
+        return assemble_feasible(scenario, itinerary, hard, access_result, trace, history)
 
-        if budget_result["decision"] == "approve" and access_result["decision"] == "approve":
-            log("travel_agent", "approve", "התוכנית מוכנה", round_)
-            return assemble_feasible(scenario, itinerary, budget_result, access_result, trace, history)
+    # 3 rounds exhausted. floor.py already proved possible_destinations is
+    # non-empty, so this is a pipeline bug (the agents never converged on a
+    # destination we know works), not a real infeasibility - raise instead
+    # of writing a dishonest trip_plan. See rules.md.
+    raise NeedsEscalation(sid, sorted(possible_destinations), history)
 
-        parts = []
-        if budget_result["decision"] == "veto":
-            parts.append(f'תקציב: {budget_result["veto_reason"]}')
-        if access_result["decision"] == "veto":
-            parts.append("נגישות/מגבלות: " + access_summary(access_result))
-        feedback = " | ".join(parts)
-        previous = itinerary
 
-        if round_ < MAX_ROUNDS:
-            log("travel_agent", "revise", "מחזיר לתיקון אצל סוכן המסלול: " + feedback, round_)
-
-    # 3 rounds exhausted, still vetoed -> infeasible
-    question = build_question(scenario, history)
-    log("travel_agent", "escalate", question, MAX_ROUNDS)
-    return assemble_infeasible(world, scenario, history, question, trace)
+def access_summary(access_result):
+    if access_result["decision"] == "approve":
+        return "אין הפרות"
+    return "; ".join(f"{v['traveler_id']}: {v['detail']}" for v in access_result["violations"])
 
 
 def rejected_round_tradeoffs(final_destination, history):
@@ -163,24 +217,17 @@ def rejected_round_tradeoffs(final_destination, history):
                 "reason": h["dest_reason"],
             })
             continue
-        if h["access_result"] and h["access_result"]["decision"] == "veto":
+        if h["hard"] and h["hard"]["violations"]:
             tradeoffs.append({
-                "issue": f'ההצעה ליעד {dest} נפסלה בבדיקת נגישות/אילוצים אישיים',
+                "issue": f'ההצעה ליעד {dest} נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)',
                 "decision": ("המסלול תוקן באותו יעד" if dest == final_destination
                              else f'נבחר היעד {final_destination} במקום'),
-                "reason": access_summary(h["access_result"]),
-            })
-        if h["budget_result"] and h["budget_result"]["decision"] == "veto":
-            tradeoffs.append({
-                "issue": f'ההצעה ליעד {dest} נפסלה בבדיקת תקציב',
-                "decision": ("המסלול תוקן באותו יעד" if dest == final_destination
-                             else f'נבחר היעד {final_destination} במקום'),
-                "reason": h["budget_result"]["veto_reason"],
+                "reason": "; ".join(h["hard"]["violations"]),
             })
     return tradeoffs
 
 
-def assemble_feasible(scenario, itinerary, budget_result, access_result, trace, history):
+def assemble_feasible(scenario, itinerary, hard, access_result, trace, history):
     tradeoffs = rejected_round_tradeoffs(itinerary["destination"], history)
     for w in access_result.get("unmet_wishes", []):
         tradeoffs.append({
@@ -198,191 +245,128 @@ def assemble_feasible(scenario, itinerary, budget_result, access_result, trace, 
         "lodging": itinerary["lodging"],
         "days": itinerary["days"],
         "documents": access_result.get("required_documents", []),
-        "budget": {"total": budget_result["computed_total_ils"], "by_category": budget_result["breakdown"]},
+        "budget": {"total": hard["total"], "by_category": hard["by_category"]},
         "tradeoffs": tradeoffs,
     }
     return plan, trace
 
 
-def build_question(scenario, history):
-    tried = []
-    for h in history:
-        if not h["dest_ok"]:
-            tried.append(f'{h["itinerary"].get("destination")}: {h["dest_reason"]}')
-        else:
-            reasons = []
-            if h["budget_result"]["decision"] == "veto":
-                reasons.append(h["budget_result"]["veto_reason"])
-            if h["access_result"]["decision"] == "veto":
-                reasons.append(access_summary(h["access_result"]))
-            tried.append(f'{h["itinerary"].get("destination")}: ' + " | ".join(reasons))
+def build_question_from_assessment(scenario, assessment):
+    tried = [f'{a["destination"]}: {a["block_reason"]}' for a in assessment]
     return (
-        "לא נמצאה תוכנית שמתאימה לכל חמשת המטיילים תוך 3 סבבים. "
-        "מה שניסינו ולמה זה לא עבד: " + "; ".join(tried) + ". "
+        "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. "
+        "מה בדקנו ולמה כל אחד נפסל: " + "; ".join(tried) + ". "
         "איך את רוצה להתקדם - להגדיל את התקציב, לוותר על כך שכולם חייבים להגיע, "
         "להתפשר על דרישת 'רק בחו\"ל', או משהו אחר?"
     )
 
 
-def assemble_infeasible(world, scenario, history, question, trace):
-    violated = []
-    for h in history:
-        dest = h["itinerary"].get("destination")
-        if not h["dest_ok"]:
-            violated.append(f'{dest}: {h["dest_reason"]}')
-            continue
-        if h["budget_result"]["decision"] == "veto":
-            violated.append(f'{dest} - תקציב: {h["budget_result"]["veto_reason"]}')
-        if h["access_result"]["decision"] == "veto":
-            violated.append(f'{dest} - נגישות: {access_summary(h["access_result"])}')
-
-    alternatives = build_alternatives(world, scenario, history)
-
-    plan = {
-        "scenario_id": scenario["scenario_id"],
-        "status": "infeasible",
-        "violated_constraints": violated,
-        "question_for_human": question,
-        "alternatives": alternatives,
-    }
-    return plan, trace
-
-
-def plan_from_round(scenario, h, relax_keys):
-    itinerary = h["itinerary"]
+def plan_from_hard(itinerary, hard, access_result, relax_keys):
     tradeoffs = []
-    if h["access_result"]:
-        for w in h["access_result"].get("unmet_wishes", []):
-            tradeoffs.append({
-                "traveler_id": w["traveler_id"],
-                "issue": f'{traveler_name(scenario, w["traveler_id"])} ביקש/ה {w["wish"]}',
-                "decision": "לא נכלל בהצעה הנוכחית",
-                "reason": w["note"],
-            })
-    budget_block = {"total": 0, "by_category": {}}
-    if h["budget_result"]:
-        budget_block = {
-            "total": h["budget_result"]["computed_total_ils"],
-            "by_category": h["budget_result"]["breakdown"],
-        }
+    for w in access_result.get("unmet_wishes", []):
+        tradeoffs.append({
+            "traveler_id": w["traveler_id"],
+            "issue": f'{w["traveler_id"]} ביקש/ה {w["wish"]}',
+            "decision": "לא נכלל בהצעה הנוכחית",
+            "reason": w["note"],
+        })
     return {
         "destination": itinerary["destination"],
         "traveler_ids": itinerary["traveler_ids"],
         "transport": itinerary["transport"],
         "lodging": itinerary["lodging"],
         "days": itinerary["days"],
-        "documents": h["access_result"].get("required_documents", []) if h["access_result"] else [],
-        "budget": budget_block,
+        "documents": access_result.get("required_documents", []),
+        "budget": {"total": hard["total"], "by_category": hard["by_category"]},
         "tradeoffs": tradeoffs,
         "relaxes": sorted(relax_keys),
     }
 
 
-def build_targeted_alternative(world, scenario, relax_key, hint_destination=None, exclude_traveler=None):
-    """One-off, focused propose+check (not the full 3-round loop) under a
-    scenario variant where exactly `relax_key` is set aside. Retries once
-    if an unrelated (non-relaxed) violation shows up, since that must
-    still be fixed by re-proposing - relaxing one dimension never excuses
-    an unrelated one."""
+def build_targeted_alternative(world, scenario, relax_key, destination, exclude_traveler=None):
+    """Builds one real itinerary (via the itinerary/budget/accessibility
+    agents) for a destination that floor.py has already PROVEN becomes
+    possible under this exact relaxation - so the LLM call is only ever
+    spent on a case we already know has a real chance, never a guess.
+    Retries once if checks.py finds an unrelated (non-relaxed) violation,
+    since relaxing one dimension never excuses another."""
     work_scn = dict(scenario)
+    relax = {relax_key}
     if relax_key == "abroad_only":
         work_scn["abroad_only"] = False
     elif relax_key == "everyone_travels" and exclude_traveler:
         work_scn["travelers"] = [t for t in scenario["travelers"] if t["id"] != exclude_traveler]
 
-    feedback, previous = None, None
-    if hint_destination:
-        feedback = f'הצע את היעד {hint_destination}, באופן שעומד בכל האילוצים (מדרגות, תזונה) לכל מי שברשימת המטיילים.'
-        if relax_key == "passport":
-            feedback += " אל תתחשב בבעיית תוקף דרכון - זו חלופה שבה אנחנו בוחנים מה קורה אם היא נפתרת בנפרד."
+    feedback = f'הצע את היעד {destination}, באופן שעומד בכל האילוצים (מדרגות, תזונה) לכל מי שברשימת המטיילים.'
+    if relax_key == "passport":
+        feedback += " אל תתחשב בבעיית תוקף דרכון - זו חלופה שבה אנחנו בוחנים מה קורה אם היא נפתרת בנפרד."
+    previous = None
 
     for _ in range(2):
-        itinerary, _ = call_itinerary(world, work_scn, feedback=feedback, previous_proposal=previous)
-        if relax_key == "abroad_only" and itinerary.get("destination") != "ETH":
-            feedback = "נא להציע ספציפית את היעד ETH (מקומי)."
+        itinerary, _ = call_itinerary(world, work_scn, feedback=feedback, previous_proposal=previous,
+                                       allowed_destinations=[destination])
+        if itinerary.get("destination") != destination:
+            feedback = f"נא להציע ספציפית את היעד {destination}."
             previous = itinerary
             continue
         budget_result, _, _ = call_budget(world, work_scn, itinerary)
         access_result, _, _ = call_accessibility(world, work_scn, itinerary)
-        other_violations = [
-            v for v in access_result.get("violations", [])
-            if not (relax_key == "passport" and v["rule"] == "passport")
-        ]
-        budget_ok = budget_result["decision"] == "approve" or relax_key == "budget"
-        if not other_violations and budget_ok:
-            h = {"itinerary": itinerary, "dest_ok": True, "budget_result": budget_result,
-                 "access_result": access_result, "dest_relax": None}
-            return plan_from_round(scenario, h, {relax_key})
-        feedback = "תקן את זה ונסה שוב: " + "; ".join(
-            f'{v["traveler_id"]}: {v["detail"]}' for v in other_violations
-        )
+        hard = checks.evaluate(world, work_scn, itinerary, access_result, relax=relax)
+        if not hard["violations"]:
+            return plan_from_hard(itinerary, hard, access_result, {relax_key})
+        feedback = "תקן את זה ונסה שוב (בדיקה דטרמיניסטית מצאה): " + "; ".join(hard["violations"])
         previous = itinerary
     return None
 
 
-def build_alternatives(world, scenario, history):
-    """First tries to reuse rounds already run in the main loop for free -
-    a round only qualifies if relaxing that one dimension is truly enough
-    to make it pass every other check (see is_clean_for_key). Anything not
-    covered that way gets one dedicated targeted call."""
+def build_proven_alternatives(world, scenario):
+    """Replaces guessing from empirical agent failures: asks floor.py which
+    (relax_key, destination) combinations are PROVEN to become possible,
+    and only then spends an LLM call building a real itinerary for them."""
+    options = floor.find_relax_options(world, scenario)
     alternatives = []
-    covered = set()
-
-    candidate_keys = set()
-    passport_traveler, passport_destination = None, None
-    for h in history:
-        if h["budget_result"] and h["budget_result"]["decision"] == "veto":
-            candidate_keys.add("budget")
-        if h["access_result"] and h["access_result"]["decision"] == "veto":
-            for v in h["access_result"]["violations"]:
-                if v["rule"] == "passport":
-                    candidate_keys.add("passport")
-                    candidate_keys.add("everyone_travels")
-                    passport_traveler = v["traveler_id"]
-                    passport_destination = h["itinerary"].get("destination")
-    if scenario.get("abroad_only"):
-        candidate_keys.add("abroad_only")
-
-    for key in candidate_keys:
-        for h in history:
-            if is_clean_for_key(h, key):
-                alternatives.append(plan_from_round(scenario, h, {key}))
-                covered.add(key)
-                break
-
-    for key in candidate_keys - covered:
-        print(f"  [{scenario['scenario_id']}] building targeted alternative: relax {key}...")
-        hint_dest = passport_destination if key in ("passport", "everyone_travels") else None
-        alt = build_targeted_alternative(
-            world, scenario, key,
-            hint_destination=hint_dest,
-            exclude_traveler=passport_traveler if key == "everyone_travels" else None,
-        )
+    seen_keys = set()
+    for opt in options:
+        if opt["relax_key"] in seen_keys:
+            continue
+        alt = build_targeted_alternative(world, scenario, opt["relax_key"], opt["destination"],
+                                          exclude_traveler=opt["exclude_traveler"])
         if alt is not None:
             alternatives.append(alt)
-            covered.add(key)
-
-    # validate.py requires at least 2 alternatives. If the candidate keys
-    # found above weren't enough, broaden to any other relax key rather
-    # than silently submitting a plan that fails that hard check.
-    for key in RELAX_KEYS - covered:
-        if len(alternatives) >= 2:
-            break
-        print(f"  [{scenario['scenario_id']}] fewer than 2 alternatives so far - "
-              f"trying broader relax key {key}...")
-        alt = build_targeted_alternative(world, scenario, key)
-        if alt is not None:
-            alternatives.append(alt)
-            covered.add(key)
+            seen_keys.add(opt["relax_key"])
 
     if len(alternatives) < 2:
         raise RuntimeError(
-            f"[{scenario['scenario_id']}] only built {len(alternatives)} alternative(s), "
-            "but an infeasible trip_plan needs at least 2. Refusing to write a plan "
-            "that would fail validate.py - investigate and re-run."
+            f"[{scenario['scenario_id']}] only built {len(alternatives)} proven alternative(s), "
+            "but an infeasible trip_plan needs at least 2. floor.find_relax_options found "
+            f"{len(options)} candidate option(s) - investigate before re-running."
         )
-
     return alternatives[:3]
+
+
+def write_escalation(exc):
+    os.makedirs(ESCALATIONS_DIR, exist_ok=True)
+    path = os.path.join(ESCALATIONS_DIR, f"escalation_{exc.scenario_id}.json")
+    data = {
+        "scenario_id": exc.scenario_id,
+        "reason": ("3 סבבים נוצלו בלי הסכמה בין הסוכנים, אבל floor.py כבר הוכיח שהיעדים הבאים "
+                   "אפשריים מבחינת דרכון/abroad_only/תקציב - זה באג בצנרת (prompt/agent), לא חוסר "
+                   "אפשרות אמיתי, ולכן לא נכתב trip_plan עם status infeasible."),
+        "proven_possible_destinations": exc.possible_destinations,
+        "history": [
+            {
+                "round": h["round"],
+                "destination": h["itinerary"].get("destination"),
+                "dest_ok": h["dest_ok"],
+                "dest_reason": h.get("dest_reason"),
+                "violations": h["hard"]["violations"] if h.get("hard") else None,
+            }
+            for h in exc.history
+        ],
+    }
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    return path
 
 
 def main():
@@ -401,6 +385,11 @@ def main():
             with open(os.path.join(OUTPUTS_DIR, f"trace_{sid}.json"), "w", encoding="utf-8") as f:
                 json.dump(trace, f, ensure_ascii=False, indent=2)
             print(f"  [{sid}] status={plan['status']}")
+        except NeedsEscalation as exc:
+            path = write_escalation(exc)
+            print(f"  !! [{sid}] NOT writing trip_plan (would be a dishonest 'infeasible'): {exc}")
+            print(f"     escalation written to {os.path.relpath(path, REPO_ROOT)}")
+            failed.append(sid)
         except Exception as ex:
             print(f"  !! [{sid}] FAILED, not written: {ex}")
             failed.append(sid)

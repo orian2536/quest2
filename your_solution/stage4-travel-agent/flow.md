@@ -4,18 +4,22 @@
 
 ```mermaid
 flowchart TD
-    S[תרחיש] --> TA1[סוכן הנסיעות: פותח סבב]
+    S[תרחיש] --> FL[floor.py: חסימות + רצפת מחיר<br/>לכל יעד, בלי LLM]
+    FL --> ANY{יש יעד אפשרי?}
+    ANY -->|לא, בהוכחה| ESC0[trip_plan infeasible<br/>+ violated_constraints מ-floor.py<br/>+ alternatives מוכחות]
+    ANY -->|כן| TA1[סוכן הנסיעות: פותח סבב<br/>מעביר רק יעדים אפשריים]
     TA1 --> IT[סוכן מסלול: מציע הצעה]
-    IT --> CHK{יעד תקין?<br/>destinations_allowed / abroad_only}
+    IT --> CHK{יעד ברשימה המותרת?<br/>ומקורקע (מזהים קיימים)?}
     CHK -->|לא - בדיקה דטרמיניסטית, בלי LLM| TA1
     CHK -->|כן| BU[סוכן תקציב: בודק עלות אמיתית]
     CHK -->|כן| AC[סוכן נגישות: בודק מדרגות/תזונה/דרכון]
-    BU --> TA2{שני הסוכנים אישרו?}
-    AC --> TA2
+    BU --> HARD[checks.py: בדיקה דטרמיניסטית חוזרת<br/>תקציב/דרכון/מדרגות/תזונה/שעות/חפיפות]
+    AC --> HARD
+    HARD --> TA2{שני הסוכנים אישרו<br/>וגם checks.py נקי?}
     TA2 -->|לא, וסבב < 3| REV[סוכן הנסיעות: מרכיב משוב עובדתי<br/>ומחזיר לסוכן המסלול]
     REV --> IT
-    TA2 -->|כן| OK[trip_plan feasible]
-    TA2 -->|לא, וסבב = 3| ESC[trip_plan infeasible<br/>+ violated_constraints<br/>+ question_for_human<br/>+ 2-3 alternatives]
+    TA2 -->|כן| OK[trip_plan feasible<br/>budget מ-checks.py]
+    TA2 -->|לא, וסבב = 3| BUG[זה באג, לא אי-אפשרות -<br/>escalation_<תרחיש>.json, בלי trip_plan]
 ```
 
-כל חץ בתרשים הזה מתועד כאירוע נפרד ב-`trace_<תרחיש>.json` (עם `step`, `agent`, `action`, `summary`, `round`).
+כל חץ בתרשים הזה מתועד כאירוע נפרד ב-`trace_<תרחיש>.json` (עם `step`, `agent`, `action`, `summary`, `round`). ה-`BUG` הימני לא קרה בפועל באף אחד מ-4 התרחישים (ראו `rules.md`) - הוא שם כרשת ביטחון למקרה שהסוכנים לא יתכנסו על יעד שכבר הוכח אפשרי.

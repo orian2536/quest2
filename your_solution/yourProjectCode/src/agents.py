@@ -70,13 +70,20 @@ def extract_relevant(world, itinerary):
     return {"transport": transport, "hotels": hotels, "activities": activities}, missing
 
 
-def call_itinerary(world, scenario, feedback=None, previous_proposal=None):
+def call_itinerary(world, scenario, feedback=None, previous_proposal=None, allowed_destinations=None):
     parts = [
         "## התרחיש\n" + json.dumps(scenario, ensure_ascii=False),
         "## transport.json\n" + json.dumps(world["transport"], ensure_ascii=False),
         "## hotels.json\n" + json.dumps(world["hotels"], ensure_ascii=False),
         "## activities.json\n" + json.dumps(world["activities"], ensure_ascii=False),
     ]
+    if allowed_destinations is not None:
+        parts.append(
+            "## יעדים אפשריים (בדיקה מקדימה, לפני כל הצעה)\n"
+            "מתוך destinations_allowed בתרחיש, בדקנו מראש דרכונים, abroad_only ורצפת מחיר לכל יעד. "
+            "רק היעדים הבאים עברו את הבדיקה המקדימה - הצע אך ורק אחד מהם: "
+            + json.dumps(allowed_destinations, ensure_ascii=False)
+        )
     if feedback:
         parts.append("## ההצעה הקודמת (נפסלה)\n" + json.dumps(previous_proposal, ensure_ascii=False))
         parts.append("## משוב עובדתי מסבב קודם - תקן את זה\n" + feedback)
