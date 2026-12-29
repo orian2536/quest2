@@ -21,9 +21,13 @@ EXAMPLE_PLAN = os.path.join(
 
 
 def extract_agent_prompt(prompt_md_path):
+    """Returns ONLY the agent's actual prompt text - stops at the next `##`
+    heading, whatever it is, so an explanatory paragraph placed right after
+    the prompt (e.g. notes on how the prompt was built) is never swept into
+    the capture just because no one has written a heading for it yet."""
     text = open(prompt_md_path, encoding="utf-8").read()
     m = re.search(
-        r"## הפרומפט המלא של הסוכן\s*\n(.*?)\n## על אילו תרחישים",
+        r"## הפרומפט המלא של הסוכן\s*\n(.*?)\n## ",
         text,
         re.S,
     )
@@ -32,8 +36,13 @@ def extract_agent_prompt(prompt_md_path):
     return m.group(1).strip()
 
 
-def run_one(scenario_id, agent_prompt, schema, example, world):
+def run_one(scenario_id, agent_prompt, schema, example, world, model=None, out_stem=None):
+    """out_stem names the output files (defaults to scenario_id); never
+    overwrites an existing raw/plan file, so repeat runs for the same
+    scenario each get their own evidence instead of destroying the last
+    one's."""
     scenario = load_scenario(scenario_id)
+    out_stem = out_stem or scenario_id
     user_message = (
         f"## סכמת הפלט הנדרשת (trip_plan.schema.json)\n{json.dumps(schema, ensure_ascii=False)}\n\n"
         f"## דוגמה לפלט בפורמט הנכון (תרחיש אחר, רק לצורת ההחזרה)\n{json.dumps(example, ensure_ascii=False)}\n\n"
@@ -41,9 +50,12 @@ def run_one(scenario_id, agent_prompt, schema, example, world):
         f"## התרחיש\n{json.dumps(scenario, ensure_ascii=False, indent=2)}\n\n"
         "החזר trip_plan אחד לתרחיש הזה, JSON בלבד."
     )
-    result_text, meta = call_agent(agent_prompt, user_message)
+    call_kwargs = {"model": model} if model else {}
+    result_text, meta = call_agent(agent_prompt, user_message, **call_kwargs)
     os.makedirs(OUT_DIR, exist_ok=True)
-    raw_path = os.path.join(OUT_DIR, f"{scenario_id}_raw.txt")
+    raw_path = os.path.join(OUT_DIR, f"{out_stem}_raw.txt")
+    if os.path.exists(raw_path):
+        raise RuntimeError(f"refusing to overwrite existing file: {raw_path}")
     with open(raw_path, "w", encoding="utf-8") as f:
         f.write(result_text)
     print(f"[{scenario_id}] cost=${meta['cost_usd']:.4f} -> {raw_path}")
@@ -54,7 +66,9 @@ def run_one(scenario_id, agent_prompt, schema, example, world):
             if text.endswith("```"):
                 text = text.rsplit("```", 1)[0]
         plan = json.loads(text)
-        json_path = os.path.join(OUT_DIR, f"{scenario_id}_plan.json")
+        json_path = os.path.join(OUT_DIR, f"{out_stem}_plan.json")
+        if os.path.exists(json_path):
+            raise RuntimeError(f"refusing to overwrite existing file: {json_path}")
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(plan, f, ensure_ascii=False, indent=2)
         print(f"  parsed OK -> {json_path}")

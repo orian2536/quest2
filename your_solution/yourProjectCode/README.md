@@ -6,11 +6,11 @@
 1. ודאו ש-Claude Code מותקן ומחובר (מספיק `claude --version` לעבוד בטרמינל; אם לא, הגדירו `CLAUDE_EXE` לנתיב המלא ל-`claude.exe`, ראו `.env.example`).
 2. דרישות: Python 3.8+ בלבד, בלי התקנות נוספות (כל התלויות הן ספריית התקן של Python).
 3. הריצו מתוך `src/`: `python stage1_single_agent.py` (שלב 1, סוכן בודד), `python stage3_agents.py` (שלב 3, בדיקת כל סוכן מומחה בנפרד), או `python stage4_travel_agent.py` (שלב 4, האורקסטרטור המלא על 4 התרחישים - אפשר גם תרחיש בודד: `python stage4_travel_agent.py s4`).
-4. הפלט הסופי של שלב 4 נשמר ב-`../outputs/trip_plan_s*.json` ו-`../outputs/trace_s*.json`. לאימות: `python ../../instructions_and_data/selfValidationTool/validate.py` מתיקיית השורש של הריפו.
-   **ב-Windows**: אם הפלט בטרמינל (PowerShell) יוצא שבור/עם שגיאת קידוד, הגדירו UTF-8 למשתנה הסביבה לפני ההרצה (לא נוגעים ב-`validate.py` עצמו):
+4. הפלט הסופי של שלב 4 נשמר ב-`../outputs/trip_plan_s*.json` ו-`../outputs/trace_s*.json`. לאימות, **מתיקיית השורש של הריפו** (לא מ-`src/`): `python instructions_and_data/selfValidationTool/validate.py`.
+   **ב-Windows**: אם הפלט בטרמינל (PowerShell) יוצא שבור/עם שגיאת קידוד, הגדירו UTF-8 למשתנה הסביבה לפני ההרצה (לא נוגעים ב-`validate.py` עצמו), עדיין מתיקיית השורש של הריפו:
    ```powershell
    $env:PYTHONIOENCODING = "utf-8"
-   python ..\..\instructions_and_data\selfValidationTool\validate.py
+   python instructions_and_data\selfValidationTool\validate.py
    ```
 5. בדיקות יחידה (דטרמיניסטיות, בלי LLM, בלי עלות): מתוך `src/`, `python -m unittest discover -s tests`. **אין צורך ב-`pytest`** - כל הבדיקות כתובות עם `unittest` המובנה בפייתון; מי שכבר מותקן אצלו `pytest` יכול גם `python -m pytest tests/` (אותן בדיקות בדיוק, רק ראנר אחר).
 
