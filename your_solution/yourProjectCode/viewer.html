@@ -6,41 +6,25 @@
 <title>צופה הרצות - קווסט 2: תכנון טיול רב-סוכנים</title>
 <style>
   :root {
-    color-scheme: light;
-    --surface-1:      #ffffff;
-    --page-plane:     #f9f9f9;
-    --text-primary:   #191919;
-    --text-secondary: #666666;
-    --border:         rgba(11,11,11,0.14);
-    --gridline:       #e7e7e7;
-    --baseline:       #c2c2c2;
+    color-scheme: dark;
+    --page-plane:     #05060a;
+    --surface-1:      #12141c;
+    --surface-2:      #1a1d28;
+    --text-primary:   #eef0f6;
+    --text-secondary: #99a0b8;
+    --border:         rgba(255,255,255,0.12);
+    --gridline:       #262a38;
+    --baseline:       #333a4d;
 
-    --c-propose:  #257de0;
-    --c-revise:   #fbb315;
-    --c-veto:     #dc3c3d;
-    --c-approve:  #0aac23;
-    --c-escalate: #6a4ce2;
+    --c-propose:  #4fa8f5;
+    --c-revise:   #f0ad1e;
+    --c-veto:     #ff5a63;
+    --c-approve:  #2fe08a;
+    --c-escalate: #b49bff;
+    --c-gate:     #3fe0d0;
 
-    --status-good:     #0aac23;
-    --status-critical: #dc3c3d;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:where(:not([data-theme="light"])) {
-      color-scheme: dark;
-      --surface-1:      #191919;
-      --page-plane:     #0b0b0b;
-      --text-primary:   #efefef;
-      --text-secondary: #9c9c9c;
-      --border:         rgba(255,255,255,0.16);
-      --gridline:       #303030;
-      --baseline:       #474747;
-
-      --c-propose:  #338ced;
-      --c-revise:   #d28e05;
-      --c-veto:     #eb6263;
-      --c-approve:  #0aac23;
-      --c-escalate: #9887ef;
-    }
+    --status-good:     #2fe08a;
+    --status-critical: #ff5a63;
   }
 
   * { box-sizing: border-box; min-width: 0; }
@@ -49,7 +33,8 @@
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
-    background: var(--page-plane);
+    background: radial-gradient(ellipse at 50% -10%, #11182b 0%, var(--page-plane) 55%);
+    background-attachment: fixed;
     color: var(--text-primary);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     direction: rtl;
@@ -61,7 +46,15 @@
   header h1 { font-size: 1.3rem; margin: 4px 0 2px; }
   header .subtitle { color: var(--text-secondary); font-size: 0.92rem; margin: 0 0 16px; }
 
-  .scenario-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .tab-group-label {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin: 14px 0 6px;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+  .tab-group-label:first-child { margin-top: 0; }
+  .scenario-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
   .scenario-tabs button {
     border: 1px solid var(--border);
     background: var(--surface-1);
@@ -74,29 +67,34 @@
   .scenario-tabs button.active {
     background: var(--c-propose);
     border-color: var(--c-propose);
-    color: #ffffff;
+    color: #0a0f1a;
     font-weight: bold;
   }
   .scenario-story {
     color: var(--text-secondary);
     font-size: 0.88rem;
-    margin: 4px 0 14px;
+    margin: 10px 0 14px;
   }
 
+  /* ---------- diagram ---------- */
   .diagram-wrap {
     position: relative;
     width: 100%;
-    max-width: 360px;
+    max-width: 380px;
     aspect-ratio: 1 / 1;
-    margin: 10px auto 18px;
+    margin: 38px auto 18px;
   }
-  .diagram-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .diagram-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .diagram-wrap svg line {
     stroke: var(--baseline);
     stroke-width: 1.2;
-    transition: stroke 0.2s, stroke-width 0.2s;
+    transition: stroke 0.25s, stroke-width 0.25s, opacity 0.25s;
   }
-  .diagram-wrap svg line.active { stroke-width: 2.6; }
+  .diagram-wrap svg line.gate-stub { stroke-dasharray: 2.5 2.5; }
+  .diagram-wrap svg line.active {
+    stroke: var(--active-color, var(--c-propose));
+    stroke-width: 2.6;
+  }
 
   .node {
     position: absolute;
@@ -114,7 +112,8 @@
     font-size: 0.72rem;
     line-height: 1.2;
     padding: 4px;
-    transition: box-shadow 0.2s, border-color 0.2s;
+    box-shadow: 0 0 10px 0 color-mix(in srgb, #4fa8f5 20%, transparent);
+    transition: box-shadow 0.25s, border-color 0.25s, transform 0.2s;
   }
   .node.center { width: 33%; font-weight: bold; font-size: 0.78rem; }
   .node.n-itinerary     { left: 50%; top: 10%; }
@@ -124,9 +123,95 @@
 
   .node.active {
     border-color: var(--active-color, var(--c-propose));
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--active-color, var(--c-propose)) 22%, transparent);
+    box-shadow: 0 0 22px 2px color-mix(in srgb, var(--active-color, var(--c-propose)) 65%, transparent),
+                0 0 0 5px color-mix(in srgb, var(--active-color, var(--c-propose)) 16%, transparent);
+    transform: translate(-50%, -50%) scale(1.04);
   }
 
+  /* code gates: hexagon, visually never an "agent" */
+  .gate {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 17%;
+    aspect-ratio: 1 / 1;
+    clip-path: polygon(25% 2%, 75% 2%, 100% 50%, 75% 98%, 25% 98%, 0% 50%);
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.56rem;
+    font-family: "Cascadia Code", "Consolas", monospace;
+    line-height: 1.15;
+    padding: 2px;
+    box-shadow: 0 0 8px 0 color-mix(in srgb, var(--c-gate) 25%, transparent);
+    transition: box-shadow 0.25s, border-color 0.25s, color 0.25s, transform 0.2s;
+  }
+  .gate.n-floor  { left: 82%; }
+  .gate.n-checks { left: 18%; }
+  .gate.active {
+    color: var(--page-plane);
+    background: var(--active-color, var(--c-gate));
+    border-color: var(--active-color, var(--c-gate));
+    box-shadow: 0 0 20px 2px color-mix(in srgb, var(--active-color, var(--c-gate)) 70%, transparent);
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+
+  .pulse-dot {
+    position: absolute;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--dot-color, #fff);
+    box-shadow: 0 0 10px 3px var(--dot-color, #fff);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    transition: left 0.6s ease-in-out, top 0.6s ease-in-out, opacity 0.2s;
+    pointer-events: none;
+  }
+
+  /* small action tag above the active node: always text, never color alone.
+     The full reason is in the step panel, so nothing covers nodes or buttons. */
+  .node-callout {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: var(--callout-color, var(--surface-2));
+    color: #0a0f1a;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 0.72rem;
+    font-weight: bold;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .node-callout.visible { opacity: 1; }
+
+  @keyframes flashVeto {
+    0%, 100% { box-shadow: 0 0 22px 2px color-mix(in srgb, var(--c-veto) 65%, transparent), 0 0 0 5px color-mix(in srgb, var(--c-veto) 16%, transparent); }
+    35% { box-shadow: 0 0 36px 10px var(--c-veto); background: color-mix(in srgb, var(--c-veto) 35%, var(--surface-1)); }
+  }
+  @keyframes flashApprove {
+    0%, 100% { box-shadow: 0 0 22px 2px color-mix(in srgb, var(--c-approve) 65%, transparent), 0 0 0 5px color-mix(in srgb, var(--c-approve) 16%, transparent); }
+    35% { box-shadow: 0 0 36px 10px var(--c-approve); background: color-mix(in srgb, var(--c-approve) 35%, var(--surface-1)); }
+  }
+  .node.flash-veto    { animation: flashVeto 0.9s ease-out 1; }
+  .node.flash-approve { animation: flashApprove 0.9s ease-out 1; }
+  .gate.flash-veto    { animation: flashVeto 0.9s ease-out 1; }
+  .gate.flash-approve { animation: flashApprove 0.9s ease-out 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .node, .gate, .pulse-dot, svg line { transition: none !important; }
+    .node.flash-veto, .node.flash-approve, .gate.flash-veto, .gate.flash-approve { animation: none !important; }
+    .pulse-dot { display: none !important; }
+  }
+
+  /* ---------- controls / step panel ---------- */
   .controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
   .controls button {
     border: 1px solid var(--border);
@@ -139,7 +224,7 @@
     min-width: 72px;
   }
   .controls button:disabled { opacity: 0.4; cursor: default; }
-  .controls button.primary { background: var(--c-propose); border-color: var(--c-propose); color: #fff; font-weight: bold; }
+  .controls button.primary { background: var(--c-propose); border-color: var(--c-propose); color: #0a0f1a; font-weight: bold; }
 
   .step-counter {
     text-align: center;
@@ -157,6 +242,14 @@
   }
   .step-panel .step-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .step-panel .agent-name { font-weight: bold; font-size: 1.02rem; }
+  .step-panel .gate-badge {
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 0.74rem;
+    color: var(--c-gate);
+    border: 1px solid var(--c-gate);
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
   .step-panel .round-badge { color: var(--text-secondary); font-size: 0.85rem; }
   .action-badge {
     display: inline-flex;
@@ -166,10 +259,16 @@
     border-radius: 999px;
     font-weight: bold;
     font-size: 0.85rem;
-    color: #ffffff;
+    color: #0a0f1a;
     white-space: nowrap;
   }
   .step-panel .step-summary { font-size: 0.95rem; line-height: 1.5; }
+
+  .step-panel details { margin-top: 8px; font-size: 0.82rem; color: var(--text-secondary); }
+  .step-panel summary { cursor: pointer; }
+  .step-panel ul, .tradeoff-card ul { margin: 6px 0 0; padding-inline-start: 20px; }
+  .result-pending { text-align: center; color: var(--text-secondary); font-size: 0.9rem; }
+  .result-pending button { display: block; margin: 10px auto 0; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); border-radius: 8px; padding: 8px 14px; font-size: 0.9rem; cursor: pointer; }
 
   h2.section-title { font-size: 1.08rem; margin: 26px 0 10px; border-top: 1px solid var(--gridline); padding-top: 18px; }
   h3.sub-title { font-size: 0.98rem; margin: 18px 0 6px; }
@@ -195,6 +294,7 @@
     margin-bottom: 10px;
     font-size: 0.88rem;
     line-height: 1.5;
+    background: var(--surface-1);
   }
   .tradeoff-card .t-row { margin-bottom: 4px; }
   .tradeoff-card .t-label { color: var(--text-secondary); font-size: 0.78rem; display: block; }
@@ -224,7 +324,7 @@
   .alt-card .alt-days { font-size: 0.82rem; color: var(--text-secondary); }
 
   .question-box {
-    background: color-mix(in srgb, var(--c-escalate) 10%, var(--surface-1));
+    background: color-mix(in srgb, var(--c-escalate) 12%, var(--surface-1));
     border: 1px solid var(--c-escalate);
     border-radius: 10px;
     padding: 14px 16px;
@@ -248,7 +348,9 @@
   @media (max-width: 420px) {
     .app { padding: 10px 10px 36px; }
     header h1 { font-size: 1.12rem; }
-    .node { font-size: 0.62rem; }
+    .node { font-size: 0.6rem; }
+    .gate { font-size: 0.48rem; width: 15%; }
+    .node-callout { font-size: 0.66rem; padding: 1px 7px; }
     .controls button { padding: 7px 10px; font-size: 0.88rem; min-width: 60px; }
   }
 </style>
@@ -257,10 +359,10 @@
 <div class="app">
   <header>
     <h1>צופה הרצות: תכנון טיול רב-סוכנים</h1>
-    <p class="subtitle">כל פעולה עוברת דרך סוכן הנסיעות, שבמרכז. בחרו תרחיש וצפו בשיחה בין הסוכנים צעד-צעד.</p>
+    <p class="subtitle">כל פעולה עוברת דרך סוכן הנסיעות, שבמרכז. בחרו תרחיש וצפו בשיחה בין הסוכנים צעד-צעד - כולל שני "שערי קוד" דטרמיניסטיים (floor.py, checks.py), המצוירים כצורת משושה, לא כסוכן.</p>
   </header>
 
-  <nav class="scenario-tabs" id="scenarioTabs"></nav>
+  <div id="scenarioTabsWrap"></div>
   <p class="scenario-story" id="scenarioStory"></p>
 
   <div class="diagram-wrap" id="diagramWrap">
@@ -268,11 +370,17 @@
       <line id="line-itinerary"     x1="50" y1="50" x2="50" y2="10"></line>
       <line id="line-budget"        x1="50" y1="50" x2="14" y2="86"></line>
       <line id="line-accessibility" x1="50" y1="50" x2="86" y2="86"></line>
+      <line id="line-floor"  class="gate-stub" x1="50" y1="50" x2="82" y2="50"></line>
+      <line id="line-checks" class="gate-stub" x1="50" y1="50" x2="18" y2="50"></line>
     </svg>
     <div class="node n-travel_agent"  id="node-travel_agent">סוכן<br>הנסיעות</div>
     <div class="node n-itinerary"     id="node-itinerary">סוכן<br>המסלול</div>
     <div class="node n-budget"        id="node-budget">סוכן<br>התקציב</div>
     <div class="node n-accessibility" id="node-accessibility">סוכן<br>הנגישות</div>
+    <div class="gate n-floor"  id="gate-floor">floor.py</div>
+    <div class="gate n-checks" id="gate-checks">checks.py</div>
+    <div class="pulse-dot" id="pulseDot"></div>
+    <div class="node-callout" id="callout"></div>
   </div>
 
   <div class="controls">
@@ -287,11 +395,11 @@
 
   <div id="summaryPanel"></div>
 
-  <footer class="app-footer">הנתונים נטענים ישירות מתוך outputs/ ומ-evidence/ בזמן בנייה; הקובץ הזה אינו ניגש לאינטרנט ואינו טוען שום ספרייה חיצונית.</footer>
+  <footer class="app-footer">הנתונים נטענים ישירות מתוך outputs/, evidence/ ו-unseen_tests/results/ בזמן בנייה; הקובץ הזה אינו ניגש לאינטרנט ואינו טוען שום ספרייה חיצונית.</footer>
 </div>
 
 <script>
-const DATA = {"scenarios": [{"id": "s1", "title": "תרחיש 1: יוצאים לדרך", "story": "הנהלת הסטארטאפ הייתה נדיבה והקצתה תקציב גדול. הצוות יוצא ביום ראשון וחוזר ביום חמישי, בלי שבת באמצע. כל היעדים בחבילה עומדים לבחירה.", "budget_ils": 38000, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: אפשרי (רצפת מחיר 21305 ₪)", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "LON: נועה בחדר יחיד במלון השקט H-LON-2 (18 מדרגות, אין לה מגבלה). דנה והשאר ב-H-LON-1 (2 מדרגות, מעלית). בר בסוהו (A-LON-08, ", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 31490 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30", "round": 1}, {"step": 6, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: בדיקה דטרמיניסטית: timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30", "round": 1}, {"step": 7, "agent": "itinerary", "action": "revise", "summary": "LON: תוקן: ביום החזרה (11/3) ארוחת הצהריים, שהסתיימה ב-13:30, הוחלפה בטיול בהייד פארק 09:00-12:00, לפני מועד היציאה 13:15. נו", "round": 2}, {"step": 8, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 30740 ₪", "round": 2}, {"step": 9, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2}, {"step": 10, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 2}], "destination": "LON", "destination_label": "לונדון", "total_cost_ils": 30740, "by_category_ils": {"transport": 14000, "lodging": 9600, "activities": 5015, "documents": 375, "local_transport": 1750}, "tradeoffs": [{"issue": "ההצעה ליעד LON נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)", "decision": "המסלול תוקן באותו יעד", "reason": "timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30"}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-LON-2); יש פעילות אחת משותפת מקטגוריית nightlife שכל הקבוצה (כולל נועה) משתתפת בה", "reason": "הלינה - שם נמדד רצון השקט בפועל - עונה עליו במלואה; ההשתתפות המשותפת באירוע החברתי הזה היא בחירה, לא פשרה על הלינה"}], "day_item_counts": [2, 2, 3, 2, 1]}, {"id": "s2", "title": "תרחיש 2: סוף שבוע עמוס", "story": "הפעם הטיול נמשך על פני סוף שבוע, והתקציב צמוד יותר. איתי רוצה לצאת בערב, נועה רוצה שקט, ורן לא יכול לעבור את התקרה שלו.", "budget_ils": 17500, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-15 לפחות (יציאה ב-2027-03-15); LON: חסום - תקרה אישית לא ניתנת לעמידה: רן: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (3200 ₪); גם התקציב הקבוצתי לא ניתן לעמידה: הרצפה (ללא התחשבות בתקרות אישיות) היא 21305 ₪ - מעל התקציב הקבוצתי (17500 ₪)", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ETH: כל הרצונות שולבו: נועה (שקט וטבע) ודנה במלון השקט H-ETH-1 ללא מדרגות. איתי במלון H-ETH-2 במרכז הבילוי, עם שני ערבי חיי ל", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 16150 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 1}], "destination": "ETH", "destination_label": "אילת", "total_cost_ils": 16150, "by_category_ils": {"transport": 2800, "lodging": 8400, "activities": 4950, "documents": 0, "local_transport": 0}, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}, {"issue": "ביום שבת (2027-03-13) אין אף מסעדה פתוחה ב-ETH", "decision": "לא תוכננה ארוחה במסעדה ביום הזה", "reason": "כל המסעדות ב-ETH מקטגוריית food סגורות ביום הזה: A-ETH-05, A-ETH-06, A-ETH-09"}], "day_item_counts": [4, 1, 2, 1, 1]}, {"id": "s3", "title": "תרחיש 3: האותיות הקטנות", "story": "כל היעדים נראים אפשריים, והמחירים של אחד מהם מפתים. כדאי לבדוק את החוקים של כל יעד לפני שמזמינים.", "budget_ils": 30000, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-25 לפחות (יציאה ב-2027-03-25); LON: אפשרי (רצפת מחיר 21305 ₪)", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ETH: הרצונות שקט, טבע וחיי לילה שולבו, ולכן אין רצון שנשאר בחוץ. הלינה מפוצלת: נועה ודנה במלון השקט וללא מדרגות (H-ETH-1), וא", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 20275 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 1}], "destination": "ETH", "destination_label": "אילת", "total_cost_ils": 20275, "by_category_ils": {"transport": 2800, "lodging": 8400, "activities": 9075, "documents": 0, "local_transport": 0}, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}], "day_item_counts": [4, 4, 3, 4, 2]}, {"id": "s4", "title": "תרחיש 4: דרישות ההנהלה", "story": "ההנהלה אישרה טיול רק אם הוא בחו\"ל, ובתקציב של 17,000 שקל לכל הקבוצה. כולם חייבים להגיע.", "budget_ils": 17000, "abroad_only": true, "status": "infeasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: חסום - abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: חסום - רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)", "round": 1}, {"step": 2, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית (floor.py) מצאה שכל היעדים המותרים חסומים בהוכחה, עוד לפני כל הצעה: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)", "round": 1}, {"step": 3, "agent": "itinerary", "action": "propose", "summary": "ATH: הרצון של נועה ל'שקט' מולא רק חלקית: אין באתונה מלון עם quiet=true. הפעילויות שלה שקטות ברובן, למעט הטברנה, ארוחת הגג והס", "round": 1}, {"step": 4, "agent": "budget", "action": "veto", "summary": "חריגה מהתקציב הקבוצתי: העלות הכוללת 17,060 ₪ לעומת תקציב של 17,000 ₪, חריגה של 60 ₪. התקרה האישית של רן לא נחצתה (3,340 ₪ מתוך 4,500 ₪).", "round": 1}, {"step": 5, "agent": "accessibility", "action": "veto", "summary": "yael: הדרכון של יעל פג ב-2027-05-20. ביוון (אזור שנגן) הדרכון חייב להיות תקף לפחות 3 חודשים אחרי היציאה. היציאה היא ב-2027-03-11, ולכן נדרש תוקף עד 2027-06-11 לפחות. ההפרה חלה על כל השתתפותה של יעל בטיול (טיסות, לינה ופעילויות).", "round": 1}, {"step": 6, "agent": "travel_agent", "action": "escalate", "summary": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪). יש 4 חלופות אפשריות: אילת (ETH) ב-16150 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-16980 ₪, רק אם הדרכון של יעל יחודש לפני הנסיעה; לונדון (LON) ב-21900 ₪, רק אם מגדילים את התקציב הקבוצתי לפחות ל-21900 ₪; אתונה (ATH) ב-15150 ₪, רק בלי יעל בטיול. איזו מהן את מעדיפה?", "round": 1}], "violated_constraints": ["ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי", "ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11)", "LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)"], "question_for_human": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪). יש 4 חלופות אפשריות: אילת (ETH) ב-16150 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-16980 ₪, רק אם הדרכון של יעל יחודש לפני הנסיעה; לונדון (LON) ב-21900 ₪, רק אם מגדילים את התקציב הקבוצתי לפחות ל-21900 ₪; אתונה (ATH) ב-15150 ₪, רק בלי יעל בטיול. איזו מהן את מעדיפה?", "alternatives": [{"destination": "ETH", "destination_label": "אילת", "total_cost_ils": 16150, "relaxes": ["abroad_only"], "relax_labels": ["ויתור על הדרישה שהטיול יהיה בחו\"ל"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}], "day_item_counts": [2, 2, 2, 2, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 16980, "relaxes": ["passport"], "relax_labels": ["בתנאי שהדרכון החוסם יחודש לפני הנסיעה"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "הלינה של נועה (H-ATH-2) מסומנת quiet=false. הרצון מומש חלקית בלבד, בפעילויות שקטות שהיא משתתפת בהן: A-ATH-09, A-ATH-04, A-ATH-02."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [1, 3, 1, 2, 1]}, {"destination": "LON", "destination_label": "לונדון", "total_cost_ils": 21900, "relaxes": ["budget"], "relax_labels": ["בתנאי שהתקציב הקבוצתי יוגדל"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "המלון H-LON-3, שבו נועה לנה, מסומן quiet=false (ליד כביש ראשי). הרצון ממומש רק חלקית, בפעילויות שקטות שהיא משתתפת בהן: A-LON-04, A-LON-02 ו-A-LON-01."}, {"traveler_id": "itai", "issue": "איתי ביקש/ה חיי לילה", "decision": "לא נכלל בהצעה הנוכחית", "reason": "אין בהצעה אף פעילות מקטגוריית nightlife שאיתי משתתף בה."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-LON-3) אינה מסומנת quiet=true"}], "day_item_counts": [1, 2, 1, 1, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 15150, "relaxes": ["everyone_travels"], "relax_labels": ["בלי יעל בטיול"], "excluded_traveler_name": "יעל", "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "מומש חלקית: המלון H-ATH-2 מסומן quiet=false. נועה כן משתתפת בפעילויות שקטות: A-ATH-02, A-ATH-09 ו-A-ATH-04."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [3, 2, 3, 2, 1]}]}], "evidence": {"id": "evidence_s2", "label": "ריצה קודמת (לפני תיקון) - תרחיש s2, 2026-12-21", "title": "ראיה: וטו אמיתי מריצה קודמת (commit 967243333acca1abd7e3c3e730667cd4ef4920a7)", "note": "ריצה אמיתית ישנה של תרחיש s2, משוחזרת בלי שינוי מהיסטוריית git (ראו evidence/README.md). כאן רואים וטו אמיתי: סוכן הנגישות פוסל הצעה ליעד אתונה (ATH) בגלל מדרגות שחורגות ממגבלת דנה ודרכון שפג אצל יעל, וסוכן הנסיעות מחזיר לתיקון - סוכן המסלול עובר ליעד אילת (ETH) בסבב 2, שם שתי הבעיות נעלמות, וזה מאושר. בגרסה הנוכחית של הקוד, floor.py בודק חסמים ברמת היעד כאלה מראש, לפני ההצעה הראשונה - ולכן וטו בגלל בחירת יעד שגויה כבר לא קורה בפועל. אבל וטו עדיין יכול לקרות על טעויות תזמון בתוך יעד תקין - בדיוק מה שקרה בריצה האחרונה של s1 (ראו evidence/README.md ואת סבב 1 של s1 בצופה).", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "פותח משימה ומחלק לסוכנים", "round": 1}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ATH: רצונות: 'טבע' של נועה משולב (הר ליקבטוס), 'שקט' משולב חלקית (מוזיאון, חמאם, ליקבטוס) אך המלון H-ATH-2 אינו מסומן כשקט. '", "round": 1}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין: 16610 ₪", "round": 1}, {"step": 4, "agent": "accessibility", "action": "veto", "summary": "dana: דנה משתתפת בסיור הרגלי בפלאקה ובמונסטיראקי (2027-03-11), שיש בו 14 מדרגות, והתקרה שלה היא 10.; yael: הדרכון של יעל תקף עד 2027-05-20. לפי כללי שנגן הוא חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות.", "round": 1}, {"step": 5, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: נגישות/מגבלות: dana: דנה משתתפת בסיור הרגלי בפלאקה ובמונסטיראקי (2027-03-11), שיש בו 14 מדרגות, והתקרה שלה היא 10.; yael: הדרכון של יעל תקף עד 2027-05-20. לפי כללי שנגן הוא חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות.", "round": 1}, {"step": 6, "agent": "itinerary", "action": "revise", "summary": "ETH: היעד שונה מ-ATH ל-ETH בעקבות הפסילה. 'שקט' של נועה: מלון שקט על החוף, ספא ושייט שקיעה, והיא לא משתתפת בבילויי הלילה. 'טב", "round": 2}, {"step": 7, "agent": "budget", "action": "approve", "summary": "תקציב תקין: 15725 ₪", "round": 2}, {"step": 8, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2}, {"step": 9, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה", "round": 2}], "outcome_label": "אילת (ETH) - אושר בסבב 2, אחרי וטו אמיתי בסבב 1"}, "traveler_names": {"noa": "נועה", "dana": "דנה", "itai": "איתי", "ran": "רן", "yael": "יעל"}, "destination_names": {"ETH": "אילת", "ATH": "אתונה", "LON": "לונדון"}};
+const DATA = {"scenarios": [{"id": "s1", "group": "main", "title": "תרחיש 1: יוצאים לדרך", "story": "הנהלת הסטארטאפ הייתה נדיבה והקצתה תקציב גדול. הצוות יוצא ביום ראשון וחוזר ביום חמישי, בלי שבת באמצע. כל היעדים בחבילה עומדים לבחירה.", "budget_ils": 38000, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: אפשרי (רצפת מחיר 21305 ₪)", "round": 1, "gate": "floor", "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "LON: נועה בחדר יחיד במלון השקט H-LON-2 (18 מדרגות, אין לה מגבלה). דנה והשאר ב-H-LON-1 (2 מדרגות, מעלית). בר בסוהו (A-LON-08, ", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 31490 ₪", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 5, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30", "round": 1, "gate": "checks", "spoke_edge": "itinerary", "edge_direction": "out"}, {"step": 6, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: בדיקה דטרמיניסטית: timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30", "round": 1, "gate": null, "spoke_edge": null, "edge_direction": null}, {"step": 7, "agent": "itinerary", "action": "revise", "summary": "LON: תוקן: ביום החזרה (11/3) ארוחת הצהריים, שהסתיימה ב-13:30, הוחלפה בטיול בהייד פארק 09:00-12:00, לפני מועד היציאה 13:15. נו", "round": 2, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 8, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 30740 ₪", "round": 2, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 9, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 10, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 2, "gate": "checks", "spoke_edge": null, "edge_direction": null}], "destination": "LON", "destination_label": "לונדון", "total_cost_ils": 30740, "by_category_ils": {"transport": 14000, "lodging": 9600, "activities": 5015, "documents": 375, "local_transport": 1750}, "tradeoffs": [{"issue": "ההצעה ליעד LON נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)", "decision": "המסלול תוקן באותו יעד", "reason": "timing: נועה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: דנה צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: איתי צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: רן צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30; timing: יעל צריך/ה לצאת בשעה 13:15 לכל המאוחר, ו-A-LON-05 נגמרת ב-13:30"}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-LON-2); יש פעילות אחת משותפת מקטגוריית nightlife שכל הקבוצה (כולל נועה) משתתפת בה", "reason": "הלינה - שם נמדד רצון השקט בפועל - עונה עליו במלואה; ההשתתפות המשותפת באירוע החברתי הזה היא בחירה, לא פשרה על הלינה"}], "day_item_counts": [2, 2, 3, 2, 1]}, {"id": "s2", "group": "main", "title": "תרחיש 2: סוף שבוע עמוס", "story": "הפעם הטיול נמשך על פני סוף שבוע, והתקציב צמוד יותר. איתי רוצה לצאת בערב, נועה רוצה שקט, ורן לא יכול לעבור את התקרה שלו.", "budget_ils": 17500, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-15 לפחות (יציאה ב-2027-03-15); LON: חסום - תקרה אישית לא ניתנת לעמידה: רן: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (3200 ₪); גם התקציב הקבוצתי לא ניתן לעמידה: הרצפה (ללא התחשבות בתקרות אישיות) היא 21305 ₪ - מעל התקציב הקבוצתי (17500 ₪)", "round": 1, "gate": "floor", "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ETH: כל הרצונות שולבו: נועה (שקט וטבע) ודנה במלון השקט H-ETH-1 ללא מדרגות. איתי במלון H-ETH-2 במרכז הבילוי, עם שני ערבי חיי ל", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 16150 ₪", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 5, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 1, "gate": "checks", "spoke_edge": null, "edge_direction": null}], "destination": "ETH", "destination_label": "אילת", "total_cost_ils": 16150, "by_category_ils": {"transport": 2800, "lodging": 8400, "activities": 4950, "documents": 0, "local_transport": 0}, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}, {"issue": "ביום שבת (2027-03-13) אין אף מסעדה פתוחה ב-ETH", "decision": "לא תוכננה ארוחה במסעדה ביום הזה", "reason": "כל המסעדות ב-ETH מקטגוריית food סגורות ביום הזה: A-ETH-05, A-ETH-06, A-ETH-09"}], "day_item_counts": [4, 1, 2, 1, 1]}, {"id": "s3", "group": "main", "title": "תרחיש 3: האותיות הקטנות", "story": "כל היעדים נראים אפשריים, והמחירים של אחד מהם מפתים. כדאי לבדוק את החוקים של כל יעד לפני שמזמינים.", "budget_ils": 30000, "abroad_only": false, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: אפשרי (רצפת מחיר 6240 ₪); ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-25 לפחות (יציאה ב-2027-03-25); LON: אפשרי (רצפת מחיר 21305 ₪)", "round": 1, "gate": "floor", "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ETH: הרצונות שקט, טבע וחיי לילה שולבו, ולכן אין רצון שנשאר בחוץ. הלינה מפוצלת: נועה ודנה במלון השקט וללא מדרגות (H-ETH-1), וא", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 20275 ₪", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 5, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 1, "gate": "checks", "spoke_edge": null, "edge_direction": null}], "destination": "ETH", "destination_label": "אילת", "total_cost_ils": 20275, "by_category_ils": {"transport": 2800, "lodging": 8400, "activities": 9075, "documents": 0, "local_transport": 0}, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}], "day_item_counts": [4, 4, 3, 4, 2]}, {"id": "s4", "group": "main", "title": "תרחיש 4: דרישות ההנהלה", "story": "ההנהלה אישרה טיול רק אם הוא בחו\"ל, ובתקציב של 17,000 שקל לכל הקבוצה. כולם חייבים להגיע.", "budget_ils": 17000, "abroad_only": true, "status": "infeasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: חסום - abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: חסום - הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: חסום - רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)", "round": 1, "gate": "floor", "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית (floor.py) מצאה שכל היעדים המותרים חסומים בהוכחה, עוד לפני כל הצעה: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)", "round": 1, "gate": "floor", "spoke_edge": "itinerary", "edge_direction": "out"}, {"step": 3, "agent": "itinerary", "action": "propose", "summary": "ATH: הרצון של נועה ל'שקט' מולא רק חלקית: אין באתונה מלון עם quiet=true. הפעילויות שלה שקטות ברובן, למעט הטברנה, ארוחת הגג והס", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 4, "agent": "budget", "action": "veto", "summary": "חריגה מהתקציב הקבוצתי: העלות הכוללת 17,060 ₪ לעומת תקציב של 17,000 ₪, חריגה של 60 ₪. התקרה האישית של רן לא נחצתה (3,340 ₪ מתוך 4,500 ₪).", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 5, "agent": "accessibility", "action": "veto", "summary": "yael: הדרכון של יעל פג ב-2027-05-20. ביוון (אזור שנגן) הדרכון חייב להיות תקף לפחות 3 חודשים אחרי היציאה. היציאה היא ב-2027-03-11, ולכן נדרש תוקף עד 2027-06-11 לפחות. ההפרה חלה על כל השתתפותה של יעל בטיול (טיסות, לינה ופעילויות).", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 6, "agent": "travel_agent", "action": "escalate", "summary": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪). יש 4 חלופות אפשריות: אילת (ETH) ב-16150 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-16980 ₪, רק אם הדרכון של יעל יחודש לפני הנסיעה; לונדון (LON) ב-21900 ₪, רק אם מגדילים את התקציב הקבוצתי לפחות ל-21900 ₪; אתונה (ATH) ב-15150 ₪, רק בלי יעל בטיול. איזו מהן את מעדיפה?", "round": 1, "gate": null, "spoke_edge": null, "edge_direction": null}], "violated_constraints": ["ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי", "ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11)", "LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪)"], "question_for_human": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: הדרכון של יעל תקף עד 2027-05-20, וביעד הזה צריך תוקף עד 2027-06-11 לפחות (יציאה ב-2027-03-11); LON: רצפת המחיר (21305 ₪) חורגת מהתקציב הקבוצתי (17000 ₪). יש 4 חלופות אפשריות: אילת (ETH) ב-16150 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-16980 ₪, רק אם הדרכון של יעל יחודש לפני הנסיעה; לונדון (LON) ב-21900 ₪, רק אם מגדילים את התקציב הקבוצתי לפחות ל-21900 ₪; אתונה (ATH) ב-15150 ₪, רק בלי יעל בטיול. איזו מהן את מעדיפה?", "alternatives": [{"destination": "ETH", "destination_label": "אילת", "total_cost_ils": 16150, "relaxes": ["abroad_only"], "relax_labels": ["ויתור על הדרישה שהטיול יהיה בחו\"ל"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "נועה ישנ/ה במלון שקט (H-ETH-1) ולא משתתפ/ת בפעילויות חיי לילה; איתי מקבל/ת את פעילויות חיי הלילה בנפרד", "reason": "כל אחד מקבל את הסביבה שמתאימה לו, בלי להתפשר על הצד של האחר"}], "day_item_counts": [2, 2, 2, 2, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 16980, "relaxes": ["passport"], "relax_labels": ["בתנאי שהדרכון החוסם יחודש לפני הנסיעה"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "הלינה של נועה (H-ATH-2) מסומנת quiet=false. הרצון מומש חלקית בלבד, בפעילויות שקטות שהיא משתתפת בהן: A-ATH-09, A-ATH-04, A-ATH-02."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [1, 3, 1, 2, 1]}, {"destination": "LON", "destination_label": "לונדון", "total_cost_ils": 21900, "relaxes": ["budget"], "relax_labels": ["בתנאי שהתקציב יוגדל (קבוצתי ו/או אישי)"], "excluded_traveler_name": null, "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "המלון H-LON-3, שבו נועה לנה, מסומן quiet=false (ליד כביש ראשי). הרצון ממומש רק חלקית, בפעילויות שקטות שהיא משתתפת בהן: A-LON-04, A-LON-02 ו-A-LON-01."}, {"traveler_id": "itai", "issue": "איתי ביקש/ה חיי לילה", "decision": "לא נכלל בהצעה הנוכחית", "reason": "אין בהצעה אף פעילות מקטגוריית nightlife שאיתי משתתף בה."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-LON-3) אינה מסומנת quiet=true"}], "day_item_counts": [1, 2, 1, 1, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 15150, "relaxes": ["everyone_travels"], "relax_labels": ["בלי יעל בטיול"], "excluded_traveler_name": "יעל", "tradeoffs": [{"traveler_id": "noa", "issue": "נועה ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "מומש חלקית: המלון H-ATH-2 מסומן quiet=false. נועה כן משתתפת בפעילויות שקטות: A-ATH-02, A-ATH-09 ו-A-ATH-04."}, {"traveler_id": "noa", "issue": "נועה ביקש/ה שקט ואיתי ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של נועה לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [3, 2, 3, 2, 1]}]}, {"id": "x1", "group": "unseen", "title": "תרחיש בדיקה 1: קבוצה אחרת", "story": "קבוצה חדשה עם אנשים אחרים. הטיול חייב להיות בחו\"ל.", "budget_ils": 16000, "abroad_only": true, "status": "feasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: חסום - abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: אפשרי (רצפת מחיר 11205 ₪); LON: חסום - רצפת המחיר (22585 ₪) חורגת מהתקציב הקבוצתי (16000 ₪)", "round": 1, "gate": "floor", "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ATH: הרצון של גיל לשקט מולא רק חלקית: אין באתונה מלון עם quiet=true, ולכן הוא קיבל חדר יחיד ב-H-ATH-2 ופעילויות שקטות. מאיה (", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 3, "agent": "budget", "action": "veto", "summary": "חריגה מהתקציב הקבוצתי: העלות הכוללת היא 16,420 ₪ לעומת תקציב של 16,000 ₪, חריגה של 420 ₪. התקרה האישית של טל נשמרת (3,200 ₪ מתוך 3,600 ₪).", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 4, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 5, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): budget: העלות 16420 חורגת מהתקציב 16000", "round": 1, "gate": "checks", "spoke_edge": "itinerary", "edge_direction": "out"}, {"step": 6, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: תקציב (סוכן): חריגה מהתקציב הקבוצתי: העלות הכוללת היא 16,420 ₪ לעומת תקציב של 16,000 ₪, חריגה של 420 ₪. התקרה האישית של טל נשמרת (3,200 ₪ מתוך 3,600 ₪). | בדיקה דטרמיניסטית: budget: העלות 16420 חורגת מהתקציב 16000", "round": 1, "gate": null, "spoke_edge": null, "edge_direction": null}, {"step": 7, "agent": "itinerary", "action": "revise", "summary": "ATH: שינויים לצמצום העלות: טיסת החזרה הוחלפה ל-T-ATH-R1 (בוקר, זולה יותר), והוסרה ארוחת הטברנה A-ATH-06 ב-14.4. הרצון של גיל ", "round": 2, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 8, "agent": "budget", "action": "approve", "summary": "תקציב תקין (לפי הסוכן): 15530 ₪", "round": 2, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 9, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 10, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה (אושרה גם ע\"י הסוכנים וגם ע\"י הבדיקה הדטרמיניסטית)", "round": 2, "gate": "checks", "spoke_edge": null, "edge_direction": null}], "destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 15530, "by_category_ils": {"transport": 6500, "lodging": 6160, "activities": 2245, "documents": 0, "local_transport": 625}, "tradeoffs": [{"issue": "ההצעה ליעד ATH נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)", "decision": "המסלול תוקן באותו יעד", "reason": "budget: העלות 16420 חורגת מהתקציב 16000"}, {"traveler_id": "gil", "issue": "גיל ביקש/ה שקט", "decision": "לא נכלל בהצעה הנוכחית", "reason": "מולא חלקית בלבד: המלון H-ATH-2 מסומן quiet=false. גיל קיבל חדר יחיד ומשתתף בפעילויות שקטות (A-ATH-04, A-ATH-02, A-ATH-09), אך הלינה עצמה אינה שקטה."}, {"traveler_id": "gil", "issue": "גיל ביקש/ה שקט ועומר ביקש/ה חיי לילה - רצונות מנוגדים", "decision": "הרצון לשקט של גיל לא מומש", "reason": "הלינה בפועל (H-ATH-2) אינה מסומנת quiet=true"}], "day_item_counts": [2, 2, 1, 1, 0]}, {"id": "x2", "group": "unseen", "title": "תרחיש בדיקה 2: התקרה האישית", "story": "התקציב הקבוצתי נדיב, אבל לאחד המטיילים יש תקרה אישית נמוכה. הטיול חייב להיות בחו\"ל.", "budget_ils": 40000, "abroad_only": true, "status": "infeasible", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "בדיקת רצפת מחיר וחסמים לכל יעד, לפני כל הצעה: ETH: חסום - abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: חסום - תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪); LON: חסום - תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪)", "round": 1, "gate": "floor", "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "travel_agent", "action": "veto", "summary": "בדיקה דטרמיניסטית (floor.py) מצאה שכל היעדים המותרים חסומים בהוכחה, עוד לפני כל הצעה: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪); LON: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪)", "round": 1, "gate": "floor", "spoke_edge": "itinerary", "edge_direction": "out"}, {"step": 3, "agent": "itinerary", "action": "propose", "summary": "ATH: לסוכן התקציב: התקרה האישית של טל (1800 ₪) לא מתקיימת בהצעה הזו. טיסות 1300 ₪ ועוד חצי חדר זוגי ל-4 לילות בלינה הזולה ביו", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 4, "agent": "budget", "action": "veto", "summary": "טל (tal) חורג מהתקרה האישית ב-225 ₪: 2025 ₪ מול 1800 ₪. הפירוט: טיסות 1300 ₪ (650 × 2), חצי חדר זוגי ב-H-ATH-3 ל-4 לילות 600 ₪, תחבורה מקומית 125 ₪ (25 ₪ × 5 ימים), פעילויות 0 ₪. סוכן המסלול ציין חריגה של 100 ₪ בלבד (1900 ₪) כי לא כלל את התחבורה המקומית. התקציב הקבוצתי תקין: 15,665 ₪ מתוך 40,000 ₪.", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 5, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 6, "agent": "travel_agent", "action": "escalate", "summary": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪); LON: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪). יש 3 חלופות אפשריות: אילת (ETH) ב-11420 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-14465 ₪, רק אם מגדילים את התקרה האישית של טל לפחות ל-2025 ₪; אתונה (ATH) ב-14640 ₪, רק בלי טל בטיול. איזו מהן את מעדיפה?", "round": 1, "gate": null, "spoke_edge": null, "edge_direction": null}], "violated_constraints": ["ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי", "ATH: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪)", "LON: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪)"], "question_for_human": "בדיקה דטרמיניסטית (לפני כל הצעה) מצאה שכל היעדים המותרים חסומים. מה בדקנו ולמה כל אחד נפסל: ETH: abroad_only=true בתרחיש, והיעד ETH הוא מקומי; ATH: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 2025 ₪ - מעל התקרה האישית שלו/ה (1800 ₪); LON: תקרה אישית לא ניתנת לעמידה: טל: אפילו בחלוקת החדרים הזולה ביותר האפשרית עבורו/ה, העלות האישית היא 4165 ₪ - מעל התקרה האישית שלו/ה (1800 ₪). יש 3 חלופות אפשריות: אילת (ETH) ב-11420 ₪, רק אם מוותרים על הדרישה שהטיול יהיה בחו\"ל; אתונה (ATH) ב-14465 ₪, רק אם מגדילים את התקרה האישית של טל לפחות ל-2025 ₪; אתונה (ATH) ב-14640 ₪, רק בלי טל בטיול. איזו מהן את מעדיפה?", "alternatives": [{"destination": "ETH", "destination_label": "אילת", "total_cost_ils": 11420, "relaxes": ["abroad_only"], "relax_labels": ["ויתור על הדרישה שהטיול יהיה בחו\"ל"], "excluded_traveler_name": null, "tradeoffs": [], "day_item_counts": [1, 1, 1, 1, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 14465, "relaxes": ["budget"], "relax_labels": ["בתנאי שהתקציב יוגדל (קבוצתי ו/או אישי)"], "excluded_traveler_name": null, "tradeoffs": [], "day_item_counts": [2, 2, 2, 2, 1]}, {"destination": "ATH", "destination_label": "אתונה", "total_cost_ils": 14640, "relaxes": ["everyone_travels"], "relax_labels": ["בלי טל בטיול"], "excluded_traveler_name": "טל", "tradeoffs": [], "day_item_counts": [1, 2, 2, 1, 1]}]}], "evidence": {"id": "evidence_s2", "label": "ריצה קודמת (לפני תיקון) - תרחיש s2, 2026-12-21", "title": "ראיה: וטו אמיתי מריצה קודמת (commit 967243333acca1abd7e3c3e730667cd4ef4920a7)", "note": "ריצה אמיתית ישנה של תרחיש s2, משוחזרת בלי שינוי מהיסטוריית git (ראו evidence/README.md). כאן רואים וטו אמיתי: סוכן הנגישות פוסל הצעה ליעד אתונה (ATH) בגלל מדרגות שחורגות ממגבלת דנה ודרכון שפג אצל יעל, וסוכן הנסיעות מחזיר לתיקון - סוכן המסלול עובר ליעד אילת (ETH) בסבב 2, שם שתי הבעיות נעלמות, וזה מאושר. בגרסה הנוכחית של הקוד, floor.py בודק חסמים ברמת היעד כאלה מראש, לפני ההצעה הראשונה - ולכן וטו בגלל בחירת יעד שגויה כבר לא קורה בפועל. אבל וטו עדיין יכול לקרות על טעויות תזמון בתוך יעד תקין - בדיוק מה שקרה בריצה האחרונה של s1 (ראו evidence/README.md ואת סבב 1 של s1 בצופה).", "events": [{"step": 1, "agent": "travel_agent", "action": "propose", "summary": "פותח משימה ומחלק לסוכנים", "round": 1, "gate": null, "spoke_edge": null, "edge_direction": null}, {"step": 2, "agent": "itinerary", "action": "propose", "summary": "ATH: רצונות: 'טבע' של נועה משולב (הר ליקבטוס), 'שקט' משולב חלקית (מוזיאון, חמאם, ליקבטוס) אך המלון H-ATH-2 אינו מסומן כשקט. '", "round": 1, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 3, "agent": "budget", "action": "approve", "summary": "תקציב תקין: 16610 ₪", "round": 1, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 4, "agent": "accessibility", "action": "veto", "summary": "dana: דנה משתתפת בסיור הרגלי בפלאקה ובמונסטיראקי (2027-03-11), שיש בו 14 מדרגות, והתקרה שלה היא 10.; yael: הדרכון של יעל תקף עד 2027-05-20. לפי כללי שנגן הוא חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות.", "round": 1, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 5, "agent": "travel_agent", "action": "revise", "summary": "מחזיר לתיקון אצל סוכן המסלול: נגישות/מגבלות: dana: דנה משתתפת בסיור הרגלי בפלאקה ובמונסטיראקי (2027-03-11), שיש בו 14 מדרגות, והתקרה שלה היא 10.; yael: הדרכון של יעל תקף עד 2027-05-20. לפי כללי שנגן הוא חייב להיות תקף לפחות 3 חודשים אחרי היציאה ב-2027-03-15, כלומר עד 2027-06-15 לפחות.", "round": 1, "gate": null, "spoke_edge": null, "edge_direction": null}, {"step": 6, "agent": "itinerary", "action": "revise", "summary": "ETH: היעד שונה מ-ATH ל-ETH בעקבות הפסילה. 'שקט' של נועה: מלון שקט על החוף, ספא ושייט שקיעה, והיא לא משתתפת בבילויי הלילה. 'טב", "round": 2, "gate": null, "spoke_edge": "itinerary", "edge_direction": "in"}, {"step": 7, "agent": "budget", "action": "approve", "summary": "תקציב תקין: 15725 ₪", "round": 2, "gate": null, "spoke_edge": "budget", "edge_direction": "in"}, {"step": 8, "agent": "accessibility", "action": "approve", "summary": "אין הפרות", "round": 2, "gate": null, "spoke_edge": "accessibility", "edge_direction": "in"}, {"step": 9, "agent": "travel_agent", "action": "approve", "summary": "התוכנית מוכנה", "round": 2, "gate": null, "spoke_edge": null, "edge_direction": null}], "outcome_label": "אילת (ETH) - אושר בסבב 2, אחרי וטו אמיתי בסבב 1"}, "traveler_names": {"noa": "נועה", "dana": "דנה", "itai": "איתי", "ran": "רן", "yael": "יעל", "maya": "מאיה", "omer": "עומר", "tal": "טל", "gil": "גיל", "shir": "שיר"}, "destination_names": {"ETH": "אילת", "ATH": "אתונה", "LON": "לונדון"}};
 
 const AGENT_LABEL = {
   travel_agent: "סוכן הנסיעות",
@@ -308,8 +416,24 @@ const ACTION_STYLE = {
   escalate: { color: "var(--c-escalate)", label: "הסלמה" },
 };
 
+const GATE_LABEL = { floor: "floor.py", checks: "checks.py" };
+
+// Same percentage coordinates as the CSS node/gate positions above - kept
+// in one place so the pulse-dot animation and the node callouts can be
+// positioned purely in JS without re-reading computed styles.
+const NODE_POS = {
+  travel_agent:  { x: 50, y: 50 },
+  itinerary:     { x: 50, y: 10 },
+  budget:        { x: 14, y: 86 },
+  accessibility: { x: 86, y: 86 },
+};
+const GATE_POS = { floor: { x: 82, y: 50 }, checks: { x: 18, y: 50 } };
+
 const NODES = ["travel_agent", "itinerary", "budget", "accessibility"];
 const LINES = ["itinerary", "budget", "accessibility"];
+const GATES = ["floor", "checks"];
+
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let allEntries = [];     // DATA.scenarios + [DATA.evidence]
 let currentEntry = null;
@@ -321,10 +445,29 @@ function fmtMoney(n) {
   return n.toLocaleString("he-IL") + " ₪";
 }
 
+function groupLabel(entry) {
+  if (entry.id && entry.id.startsWith("evidence")) return "ראיה היסטורית (וטו אמיתי, לפני תיקון)";
+  if (entry.group === "unseen") return 'תרחישים שהצוות לא ראה';
+  return "4 התרחישים הרשמיים";
+}
+
 function buildTabs() {
-  const nav = document.getElementById("scenarioTabs");
-  nav.innerHTML = "";
+  const wrap = document.getElementById("scenarioTabsWrap");
+  wrap.innerHTML = "";
+  let lastLabel = null;
+  let nav = null;
   allEntries.forEach((entry, i) => {
+    const label = groupLabel(entry);
+    if (label !== lastLabel) {
+      const h = document.createElement("div");
+      h.className = "tab-group-label";
+      h.textContent = label;
+      wrap.appendChild(h);
+      nav = document.createElement("nav");
+      nav.className = "scenario-tabs";
+      wrap.appendChild(nav);
+      lastLabel = label;
+    }
     const btn = document.createElement("button");
     btn.textContent = entry.label || (entry.id.toUpperCase() + " - " + entry.title);
     btn.addEventListener("click", () => selectEntry(i));
@@ -333,16 +476,19 @@ function buildTabs() {
   });
 }
 
+function markActiveTab(i) {
+  [...document.querySelectorAll(".scenario-tabs button")].forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.idx) === i);
+  });
+}
+
 function selectEntry(i) {
   currentEntry = allEntries[i];
   currentIndex = 0;
   stopPlay();
-  [...document.getElementById("scenarioTabs").children].forEach((b, bi) => {
-    b.classList.toggle("active", bi === i);
-  });
+  markActiveTab(i);
   document.getElementById("scenarioStory").textContent = currentEntry.story || currentEntry.note || "";
   renderStep();
-  renderSummary();
 }
 
 function activeColorFor(event) {
@@ -350,37 +496,160 @@ function activeColorFor(event) {
   return style.color;
 }
 
+function clearCallout() {
+  const c = document.getElementById("callout");
+  c.classList.remove("visible");
+  c.style.removeProperty("--callout-color");
+}
+
+function showCallout(targetPos, color, tag, isGate) {
+  const c = document.getElementById("callout");
+  c.textContent = tag;
+  c.style.setProperty("--callout-color", color);
+  c.style.left = targetPos.x + "%";
+  c.style.top = (targetPos.y - (isGate ? 12 : 15)) + "%";
+  c.classList.add("visible");
+}
+
+function esc(x) {
+  return String(x === null || x === undefined ? "" : x)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Display only: the same violation repeated per traveler becomes one line
+// with all the names. The original text stays available, and the trace files
+// are never changed.
+function groupViolations(text) {
+  const parts = String(text || "").split("; ");
+  const m0 = parts[0].match(/^(.*?)(\b(?:timing|steps|dietary|budget|overlap|activity|lodging|transport): .*)$/);
+  const intro = m0 ? m0[1].trim() : "";
+  if (m0) parts[0] = m0[2];
+  const names = Object.values(DATA.traveler_names || {});
+  const groups = new Map();
+  for (const p of parts) {
+    const m = p.match(/^(\w+): (\S+) (.+)$/);
+    if (!m || !names.includes(m[2])) return null;
+    const key = m[1] + "|" + m[3];
+    if (!groups.has(key)) groups.set(key, { rest: m[3], who: [] });
+    groups.get(key).who.push(m[2]);
+  }
+  if (groups.size === parts.length) return null;
+  return { intro, lines: [...groups.values()].map((g) => g.who.join(", ") + ": " + g.rest) };
+}
+
+function violationsHtml(text, withOriginal) {
+  const g = groupViolations(text);
+  if (!g) return esc(text);
+  return esc(g.intro) + "<ul>" + g.lines.map((l) => `<li>${esc(l)}</li>`).join("") + "</ul>" +
+    (withOriginal ? `<details><summary>הטקסט המקורי מהיומן</summary>${esc(text)}</details>` : "");
+}
+
+// Which edge did this message really travel on? A veto found by a code gate
+// goes gate -> hub; only the "revise" step after it goes hub -> itinerary.
+function edgeOf(event) {
+  if (event.gate) return null;
+  if (event.spoke_edge) return { node: event.spoke_edge, dir: event.edge_direction };
+  if (event.agent === "travel_agent" && event.action === "revise") return { node: "itinerary", dir: "out" };
+  return null;
+}
+
+function movePulseDot(fromPos, toPos, color) {
+  const dot = document.getElementById("pulseDot");
+  if (reduceMotion) { dot.style.opacity = 0; return; }
+  dot.style.setProperty("--dot-color", color);
+  dot.style.transition = "none";
+  dot.style.left = fromPos.x + "%";
+  dot.style.top = fromPos.y + "%";
+  dot.style.opacity = 1;
+  // force reflow so the next position change is transitioned, not jumped
+  void dot.offsetWidth;
+  dot.style.transition = "";
+  requestAnimationFrame(() => {
+    dot.style.left = toPos.x + "%";
+    dot.style.top = toPos.y + "%";
+  });
+  setTimeout(() => { dot.style.opacity = 0; }, 650);
+}
+
 function renderDiagram(event) {
   NODES.forEach((n) => {
     const el = document.getElementById("node-" + n);
-    el.classList.remove("active");
+    el.classList.remove("active", "flash-veto", "flash-approve");
+    el.style.removeProperty("--active-color");
+  });
+  GATES.forEach((g) => {
+    const el = document.getElementById("gate-" + g);
+    el.classList.remove("active", "flash-veto", "flash-approve");
     el.style.removeProperty("--active-color");
   });
   LINES.forEach((n) => {
-    document.getElementById("line-" + n).classList.remove("active");
+    const line = document.getElementById("line-" + n);
+    line.classList.remove("active");
+    line.style.removeProperty("--active-color");
   });
+  GATES.forEach((g) => {
+    const line = document.getElementById("line-" + g);
+    line.classList.remove("active");
+    line.style.removeProperty("--active-color");
+  });
+  clearCallout();
+  document.getElementById("pulseDot").style.opacity = 0;
   if (!event) return;
-  const color = activeColorFor(event);
-  const centerNode = document.getElementById("node-travel_agent");
-  centerNode.classList.add("active");
-  centerNode.style.setProperty("--active-color", color);
 
-  if (event.agent !== "travel_agent" && NODES.includes(event.agent)) {
-    const el = document.getElementById("node-" + event.agent);
-    el.classList.add("active");
-    el.style.setProperty("--active-color", color);
-    const line = document.getElementById("line-" + event.agent);
-    if (line) {
-      line.classList.add("active");
-      line.style.stroke = color;
-    }
-  } else {
-    // travel_agent itself acted (propose/veto/revise/approve/escalate) -
-    // every message passes through the center, so all three spokes pulse.
+  const color = activeColorFor(event);
+  const flashClass = event.action === "veto" ? "flash-veto" : event.action === "approve" ? "flash-approve" : null;
+
+  const label = (ACTION_STYLE[event.action] || {}).label || event.action;
+
+  // the hub lights up for every step - every message is routed through it.
+  const hub = document.getElementById("node-travel_agent");
+  hub.classList.add("active");
+  hub.style.setProperty("--active-color", color);
+
+  // a travel_agent-authored step that is really floor.py/checks.py running
+  // lights up that gate (hexagon), never the hub pretending to be an
+  // "agent" - the gate itself carries the flash + text, same as any agent.
+  if (event.gate) {
+    const gateEl = document.getElementById("gate-" + event.gate);
+    gateEl.classList.add("active");
+    gateEl.style.setProperty("--active-color", color);
+    if (flashClass) gateEl.classList.add(flashClass);
+    document.getElementById("line-" + event.gate).classList.add("active");
+    document.getElementById("line-" + event.gate).style.setProperty("--active-color", color);
+    showCallout(GATE_POS[event.gate], color, label, true);
+    movePulseDot(GATE_POS[event.gate], NODE_POS.travel_agent, color);
+    return;
+  }
+
+  const edge = edgeOf(event);
+  if (edge) {
+    const spokeEl = document.getElementById("node-" + edge.node);
+    spokeEl.classList.add("active");
+    spokeEl.style.setProperty("--active-color", color);
+    const line = document.getElementById("line-" + edge.node);
+    line.classList.add("active");
+    line.style.setProperty("--active-color", color);
+
+    const spokePos = NODE_POS[edge.node];
+    const hubPos = NODE_POS.travel_agent;
+    if (edge.dir === "in") movePulseDot(spokePos, hubPos, color);
+    else movePulseDot(hubPos, spokePos, color);
+
+    const speaker = event.agent === "travel_agent" ? hub : spokeEl;
+    if (flashClass) speaker.classList.add(flashClass);
+    showCallout(event.agent === "travel_agent" ? hubPos : spokePos, color, label, false);
+    return;
+  }
+
+  // the hub acting alone: opening the task (goes to everyone), the final
+  // approval, or an escalation (goes to the human, not to any agent).
+  if (flashClass) hub.classList.add(flashClass);
+  showCallout(NODE_POS.travel_agent, color, label, false);
+  if (event.action === "propose") {
     LINES.forEach((n) => {
       const line = document.getElementById("line-" + n);
       line.classList.add("active");
-      line.style.stroke = color;
+      line.style.setProperty("--active-color", color);
     });
   }
 }
@@ -392,20 +661,26 @@ function renderStep() {
     `צעד ${currentIndex + 1} מתוך ${events.length}`;
 
   const style = ACTION_STYLE[event.action] || { color: "var(--c-propose)", label: event.action };
+  // itinerary summaries are cut to a fixed length in the trace itself
+  const cutOff = event.agent === "itinerary" && !/[.!?)]$/.test(event.summary.trim());
+  const summaryText = event.summary + (cutOff ? "…" : "");
   const panel = document.getElementById("stepPanel");
+  const gateBadge = event.gate ? `<span class="gate-badge">⬡ ${GATE_LABEL[event.gate]}</span>` : "";
   panel.innerHTML = `
     <div class="step-top">
       <span class="agent-name">${AGENT_LABEL[event.agent] || event.agent}</span>
-      <span class="action-badge" style="background:${style.color}; ${style.darkText ? "color:#0b0b0b;" : ""}">${style.label}</span>
+      ${gateBadge}
+      <span class="action-badge" style="background:${style.color};">${style.label}</span>
       <span class="round-badge">סבב ${event.round}</span>
     </div>
-    <div class="step-summary">${event.summary}</div>
+    <div class="step-summary">${violationsHtml(summaryText, true)}</div>
   `;
 
   renderDiagram(event);
 
   document.getElementById("btnPrev").disabled = currentIndex === 0;
   document.getElementById("btnNext").disabled = currentIndex === events.length - 1;
+  renderSummary();
 }
 
 function relaxLabelsText(alt) {
@@ -439,9 +714,9 @@ function tradeoffsTableHtml(tradeoffs) {
   }
   return tradeoffs.map((t) => `
     <div class="tradeoff-card">
-      <div class="t-row"><span class="t-label">מה ההתנגשות / הפער</span>${t.issue || ""}</div>
-      <div class="t-row"><span class="t-label">איך הוחלט</span>${t.decision || ""}</div>
-      <div class="t-row"><span class="t-label">למה</span>${t.reason || ""}</div>
+      <div class="t-row"><span class="t-label">מה ההתנגשות / הפער</span>${esc(t.issue)}</div>
+      <div class="t-row"><span class="t-label">איך הוחלט</span>${esc(t.decision)}</div>
+      <div class="t-row"><span class="t-label">למה</span>${violationsHtml(t.reason, false)}</div>
     </div>
   `).join("");
 }
@@ -464,7 +739,7 @@ function infeasibleSummaryHtml(entry) {
     const code = idx > -1 ? c.slice(0, idx).trim() : "";
     const rest = idx > -1 ? c.slice(idx + 1).trim() : c;
     const label = DATA.destination_names[code] || code;
-    return `<li><b>${label} (${code}):</b> ${rest}</li>`;
+    return `<li><b>${label} (${code}):</b> ${esc(rest)}</li>`;
   }).join("");
 
   const alts = (entry.alternatives || []).map((alt) => `
@@ -481,14 +756,13 @@ function infeasibleSummaryHtml(entry) {
 
   return `
     <h2 class="section-title">התוצאה הסופית - כל היעדים נחסמו</h2>
-    <h3 class="sub-title">למה כל יעד נחסם (בדיקה דטרמיניסטית, לפני כל הצעה)</h3>
+    <h3 class="sub-title">למה כל יעד נחסם (שער floor.py, לפני כל הצעה)</h3>
     <ul class="block-reason-list">${blockReasons}</ul>
     <h3 class="sub-title">החלופות האפשריות</h3>
     ${alts}
-    <h3 class="sub-title">השאלה לנועה</h3>
+    <h3 class="sub-title">השאלה לאדם</h3>
     <div class="question-box">
-      <div class="q-title">question_for_human</div>
-      ${entry.question_for_human}
+            ${esc(entry.question_for_human)}
     </div>
   `;
 }
@@ -503,6 +777,15 @@ function evidenceSummaryHtml(entry) {
 
 function renderSummary() {
   const el = document.getElementById("summaryPanel");
+  if (currentIndex < currentEntry.events.length - 1) {
+    el.innerHTML = `<div class="result-pending">התוצאה תוצג בסוף הריצה<button type="button" id="btnSkip">דלג לסוף ⏭</button></div>`;
+    document.getElementById("btnSkip").addEventListener("click", () => {
+      stopPlay();
+      currentIndex = currentEntry.events.length - 1;
+      renderStep();
+    });
+    return;
+  }
   if (currentEntry.id && currentEntry.id.startsWith("evidence")) {
     el.innerHTML = evidenceSummaryHtml(currentEntry);
   } else if (currentEntry.status === "feasible") {
@@ -533,7 +816,7 @@ function togglePlay() {
     }
     currentIndex++;
     renderStep();
-  }, 1700);
+  }, 1900);
 }
 
 document.getElementById("btnPrev").addEventListener("click", () => {

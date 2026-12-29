@@ -1,8 +1,8 @@
 """
 Builds viewer.html: embeds the real outputs/trip_plan_s*.json + trace_s*.json
-(and the evidence/ real-veto trace, if present) directly into a single
-self-contained HTML file next to this script. No server, no external
-libraries - open viewer.html by double-click.
+(the evidence/ real-veto trace, and the unseen_tests/ x1/x2 run, if present)
+directly into a single self-contained HTML file next to this script. No
+server, no external libraries - open viewer.html by double-click.
 
 Run: python build_viewer.py   (from this directory)
 """
@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC_DIR = os.path.join(HERE, "src")
 OUTPUTS_DIR = os.path.join(HERE, "..", "outputs")
 EVIDENCE_DIR = os.path.join(HERE, "evidence")
+UNSEEN_DIR = os.path.join(HERE, "unseen_tests")
+UNSEEN_RESULTS_DIR = os.path.join(UNSEEN_DIR, "results")
 
 sys.path.insert(0, SRC_DIR)
 
@@ -22,13 +24,62 @@ from world import load_world, load_scenario  # noqa: E402
 from stage4_travel_agent import traveler_name  # noqa: E402
 
 SCENARIO_IDS = ["s1", "s2", "s3", "s4"]
+UNSEEN_SCENARIO_IDS = ["x1", "x2"]
 
 RELAX_LABELS = {
     "abroad_only": 'ויתור על הדרישה שהטיול יהיה בחו"ל',
     "passport": "בתנאי שהדרכון החוסם יחודש לפני הנסיעה",
-    "budget": "בתנאי שהתקציב הקבוצתי יוגדל",
+    "budget": "בתנאי שהתקציב יוגדל (קבוצתי ו/או אישי)",
     "everyone_travels": "בלי אחד המטיילים בטיול",
 }
+
+# Text fragments that appear ONLY in travel_agent-authored summaries that
+# represent a run of floor.py (the pre-proposal destination/price check) or
+# checks.py (the post-round hard-constraint recheck) - copied verbatim from
+# the exact strings stage4_travel_agent.py logs, so this is the one place
+# that has to know them, instead of duplicating pattern-matching in the
+# client-side JS. Restricted to propose/veto/approve (never escalate),
+# since escalate's own question text can quote floor.py's conclusion
+# ("...הבדיקה המקדימה (floor.py) לא מצאה...") without itself BEING a
+# floor.py check running at that step.
+FLOOR_MARKERS = ("רצפת מחיר", "(floor.py)", "הבדיקה המקדימה", "אסור יעד מקומי")
+CHECKS_MARKERS = ("בדיקה דטרמיניסטית מצאה הפרה", "הבדיקה הדטרמיניסטית")
+GATE_ACTIONS = ("propose", "veto", "approve")
+
+
+def classify_event(event):
+    """Returns (gate, spoke_edge, edge_direction) for one trace event -
+    everything the viewer's node-graph needs to pick a shape (agent circle
+    vs. code-gate hexagon) and animate a moving dot along the right
+    hub<->spoke edge, in the right direction.
+    gate: "floor" | "checks" | None.
+    spoke_edge: which of itinerary/budget/accessibility the hub<->spoke
+    line belongs to, or None (floor.py/checks.py gates and travel_agent's
+    other internal actions - propose/approve/escalate - never animate a
+    line; only the hub and, if set, the gate pulse in place).
+    edge_direction: "in" (spoke -> hub: the agent reporting its result)
+    or "out" (hub -> itinerary: a veto always becomes next round's
+    feedback to the itinerary agent specifically - see rules.md)."""
+    agent, action, summary = event["agent"], event["action"], event["summary"]
+    gate = None
+    if agent == "travel_agent" and action in GATE_ACTIONS:
+        if any(p in summary for p in FLOOR_MARKERS):
+            gate = "floor"
+        elif any(p in summary for p in CHECKS_MARKERS):
+            gate = "checks"
+    if agent in ("itinerary", "budget", "accessibility"):
+        return gate, agent, "in"
+    if agent == "travel_agent" and action == "veto":
+        return gate, "itinerary", "out"
+    return gate, None, None
+
+
+def augment_events(trace):
+    out = []
+    for e in trace:
+        gate, spoke_edge, edge_direction = classify_event(e)
+        out.append({**e, "gate": gate, "spoke_edge": spoke_edge, "edge_direction": edge_direction})
+    return out
 
 
 def load_json(path):
@@ -63,19 +114,16 @@ def build_alternative_entry(world, scenario, alt):
     }
 
 
-def build_scenario_entry(world, sid):
-    scenario = load_scenario(sid)
-    plan = load_json(os.path.join(OUTPUTS_DIR, f"trip_plan_{sid}.json"))
-    trace = load_json(os.path.join(OUTPUTS_DIR, f"trace_{sid}.json"))
-
+def build_scenario_entry(world, sid, scenario, plan, trace, group):
     entry = {
         "id": sid,
+        "group": group,
         "title": scenario["title"],
         "story": scenario["story"],
         "budget_ils": scenario["group_budget_ils"],
         "abroad_only": scenario["abroad_only"],
         "status": plan["status"],
-        "events": trace,
+        "events": augment_events(trace),
     }
 
     if plan["status"] == "feasible":
@@ -94,9 +142,9 @@ def build_scenario_entry(world, sid):
         ]
 
     # The displayed step count must exactly equal the trace's own event
-    # count - guaranteed here because entry["events"] IS the trace list,
-    # copied verbatim, never filtered.
-    assert len(entry["events"]) == len(trace)
+    # count - guaranteed here because entry["events"] is built from `trace`
+    # with one augmented copy per event, never filtered or deduped.
+    assert len(entry["events"]) == len(trace), (sid, len(entry["events"]), len(trace))
     return entry
 
 
@@ -121,7 +169,7 @@ def build_evidence_entry():
             "שקרה בריצה האחרונה של s1 (ראו evidence/README.md ואת סבב 1 של "
             "s1 בצופה)."
         ),
-        "events": events,
+        "events": augment_events(events),
         "outcome_label": "אילת (ETH) - אושר בסבב 2, אחרי וטו אמיתי בסבב 1",
     }
     assert len(entry["events"]) == len(events)
@@ -130,10 +178,25 @@ def build_evidence_entry():
 
 def main():
     world = load_world()
-    scenarios = [build_scenario_entry(world, sid) for sid in SCENARIO_IDS]
+    scenarios = []
+    for sid in SCENARIO_IDS:
+        scenario = load_scenario(sid)
+        plan = load_json(os.path.join(OUTPUTS_DIR, f"trip_plan_{sid}.json"))
+        trace = load_json(os.path.join(OUTPUTS_DIR, f"trace_{sid}.json"))
+        scenarios.append(build_scenario_entry(world, sid, scenario, plan, trace, group="main"))
+
+    for sid in UNSEEN_SCENARIO_IDS:
+        scenario = load_json(os.path.join(UNSEEN_DIR, f"{sid}.json"))
+        plan = load_json(os.path.join(UNSEEN_RESULTS_DIR, f"trip_plan_{sid}.json"))
+        trace = load_json(os.path.join(UNSEEN_RESULTS_DIR, f"trace_{sid}.json"))
+        scenarios.append(build_scenario_entry(world, sid, scenario, plan, trace, group="unseen"))
+
     evidence = build_evidence_entry()
 
     traveler_names = {t["id"]: t["name"] for t in load_scenario("s1")["travelers"]}
+    for sid in UNSEEN_SCENARIO_IDS:
+        scn = load_json(os.path.join(UNSEEN_DIR, f"{sid}.json"))
+        traveler_names.update({t["id"]: t["name"] for t in scn["travelers"]})
 
     data = {
         "scenarios": scenarios,
