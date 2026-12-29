@@ -89,6 +89,37 @@ class RoundLoopMockedTests(unittest.TestCase):
         self.assertIn(("itinerary", "revise", 2), actions)
         self.assertIn(("travel_agent", "approve", 2), actions)
 
+    def _agent_only_veto(self, budget_results, access_results):
+        """Both rounds use the clean fixture, so the real checks.py finds
+        nothing: only the MOCK agent's veto can send round 1 back."""
+        with patch.object(S, "call_itinerary", side_effect=[(clean_itinerary(), {}), (clean_itinerary(), {})]) as mock_it, \
+             patch.object(S, "call_budget", side_effect=[(r, {}, []) for r in budget_results]), \
+             patch.object(S, "call_accessibility", side_effect=[(r, {}, []) for r in access_results]):
+            plan, trace = S.run_scenario(self.world, self.s2)
+        self.assertEqual(mock_it.call_count, 2)
+        actions = [(e["agent"], e["action"], e["round"]) for e in trace]
+        self.assertNotIn(("travel_agent", "approve", 1), actions)
+        self.assertIn(("travel_agent", "revise", 1), actions)
+        self.assertIn(("travel_agent", "approve", 2), actions)
+        self.assertEqual(plan["status"], "feasible")
+        return mock_it.call_args_list[1].kwargs["feedback"], plan
+
+    def test_budget_agent_veto_is_binding_even_when_checks_py_is_clean(self):
+        veto = dict(copy.deepcopy(MOCK_APPROVE_BUDGET), decision="veto", veto_reason="MOCK budget veto")
+        feedback, plan = self._agent_only_veto(
+            [veto, copy.deepcopy(MOCK_APPROVE_BUDGET)],
+            [copy.deepcopy(MOCK_APPROVE_ACCESS), copy.deepcopy(MOCK_APPROVE_ACCESS)])
+        self.assertIn("MOCK budget veto", feedback)
+        self.assertTrue(any("MOCK budget veto" in t["reason"] for t in plan["tradeoffs"]))
+
+    def test_accessibility_agent_veto_is_binding_even_when_checks_py_is_clean(self):
+        veto = dict(copy.deepcopy(MOCK_APPROVE_ACCESS), decision="veto",
+                    violations=[{"traveler_id": "dana", "detail": "MOCK access veto"}])
+        feedback, _ = self._agent_only_veto(
+            [copy.deepcopy(MOCK_APPROVE_BUDGET), copy.deepcopy(MOCK_APPROVE_BUDGET)],
+            [veto, copy.deepcopy(MOCK_APPROVE_ACCESS)])
+        self.assertIn("MOCK access veto", feedback)
+
     def test_b_checks_py_vetoes_even_when_both_mock_agents_approve(self):
         """Round 1's MOCK itinerary puts Dana (max_steps=10) in H-ETH-3 (24
         steps) - a real steps violation - but the MOCK accessibility agent

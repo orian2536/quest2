@@ -51,11 +51,12 @@ def run_one(scenario_id, agent_prompt, schema, example, world, model=None, out_s
         "החזר trip_plan אחד לתרחיש הזה, JSON בלבד."
     )
     call_kwargs = {"model": model} if model else {}
-    result_text, meta = call_agent(agent_prompt, user_message, **call_kwargs)
     os.makedirs(OUT_DIR, exist_ok=True)
     raw_path = os.path.join(OUT_DIR, f"{out_stem}_raw.txt")
     if os.path.exists(raw_path):
-        raise RuntimeError(f"refusing to overwrite existing file: {raw_path}")
+        print(f"[{scenario_id}] skipped, saved run already exists: {raw_path} (move it to run again)")
+        return
+    result_text, meta = call_agent(agent_prompt, user_message, **call_kwargs)
     with open(raw_path, "w", encoding="utf-8") as f:
         f.write(result_text)
     print(f"[{scenario_id}] cost=${meta['cost_usd']:.4f} -> {raw_path}")

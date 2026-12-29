@@ -277,17 +277,24 @@ def run_scenario(world, scenario):
 
         hard = checks.evaluate(world, scenario, itinerary, access_result)
 
-        if hard["violations"]:
-            reason = "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): " + "; ".join(hard["violations"])
-            log("travel_agent", "veto", reason, round_)
+        # A proposal is approved only if BOTH agents approved AND checks.py is
+        # clean (rules.md). An agent's veto is binding even when checks.py
+        # finds nothing - it goes back to the itinerary agent like any other.
+        agent_vetoes = []
+        if budget_result["decision"] == "veto":
+            agent_vetoes.append(f'תקציב (סוכן): {budget_result["veto_reason"]}')
+        if access_result["decision"] == "veto":
+            agent_vetoes.append("נגישות/מגבלות (סוכן): " + access_summary(access_result))
+
+        if hard["violations"] or agent_vetoes:
+            feedback_parts = list(agent_vetoes)
+            if hard["violations"]:
+                reason = "בדיקה דטרמיניסטית מצאה הפרה (למרות אישור הסוכנים אם היה): " + "; ".join(hard["violations"])
+                log("travel_agent", "veto", reason, round_)
+                feedback_parts.append("בדיקה דטרמיניסטית: " + "; ".join(hard["violations"]))
             history.append({"round": round_, "itinerary": itinerary, "dest_ok": True,
-                             "dest_reason": None, "hard": hard, "access_result": access_result})
-            feedback_parts = []
-            if budget_result["decision"] == "veto":
-                feedback_parts.append(f'תקציב (סוכן): {budget_result["veto_reason"]}')
-            if access_result["decision"] == "veto":
-                feedback_parts.append("נגישות/מגבלות (סוכן): " + access_summary(access_result))
-            feedback_parts.append("בדיקה דטרמיניסטית: " + "; ".join(hard["violations"]))
+                             "dest_reason": None, "hard": hard, "access_result": access_result,
+                             "agent_vetoes": agent_vetoes})
             feedback = " | ".join(feedback_parts)
             previous = itinerary
             if round_ < MAX_ROUNDS:
@@ -341,12 +348,15 @@ def rejected_round_tradeoffs(final_destination, history):
                 "reason": h["dest_reason"],
             })
             continue
-        if h["hard"] and h["hard"]["violations"]:
+        # hard violations are the exact computed reason; an agent's own
+        # wording is used only when the agent was the only one to veto.
+        reasons = (h["hard"]["violations"] if h["hard"] else []) or h.get("agent_vetoes", [])
+        if reasons:
             tradeoffs.append({
                 "issue": f'ההצעה ליעד {dest} נפסלה בבדיקה (סוכנים ו/או דטרמיניסטית)',
                 "decision": ("המסלול תוקן באותו יעד" if dest == final_destination
                              else f'נבחר היעד {final_destination} במקום'),
-                "reason": "; ".join(h["hard"]["violations"]),
+                "reason": "; ".join(reasons),
             })
     return tradeoffs
 
@@ -588,6 +598,7 @@ def write_escalation(exc):
                 "dest_ok": h["dest_ok"],
                 "dest_reason": h.get("dest_reason"),
                 "violations": h["hard"]["violations"] if h.get("hard") else None,
+                "agent_vetoes": h.get("agent_vetoes", []),
             }
             for h in exc.history
         ],

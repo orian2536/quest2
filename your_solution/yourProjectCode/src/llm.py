@@ -41,9 +41,6 @@ def _find_claude_exe():
     )
 
 
-CLAUDE_EXE = _find_claude_exe()
-
-
 class AgentCallError(RuntimeError):
     pass
 
@@ -59,7 +56,7 @@ def call_agent(system_prompt, user_message, json_schema=None, model=DEFAULT_MODE
     temporary directory outside the repo - so even if something did try to
     read or write a file by relative path, there is nothing there to find."""
     cmd = [
-        CLAUDE_EXE,
+        _find_claude_exe(),  # looked up per call, so tests can import this without the CLI
         "-p",
         user_message,
         "--system-prompt",
